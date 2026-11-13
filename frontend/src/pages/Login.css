@@ -1,0 +1,81 @@
+/* Contenedor principal */
+.login-container {
+  height: 100vh;
+  background-color: #1e1e2f;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+/* Zona central */
+.login-content {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* Caja del login */
+.login-box {
+  background-color: #2c2c3e;
+  padding: 30px;
+  border-radius: 10px;
+  width: 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  box-shadow: 0 0 20px rgba(0, 0, 0, 0.3);
+}
+
+/* Título */
+.login-box h2 {
+  text-align: center;
+  color: #fff;
+}
+
+/* Inputs */
+.login-box input {
+  padding: 10px;
+  border: none;
+  border-radius: 5px;
+  outline: none;
+}
+
+/* Botón */
+.login-box button {
+  padding: 10px;
+  border: none;
+  border-radius: 5px;
+  background-color: #f39219;
+  color: white;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.login-box button:hover {
+  background-color: #f39219;
+}
+
+/* Error */
+.login-error {
+  color: #ff6b6b;
+  font-size: 14px;
+  text-align: center;
+}
+
+/* Footer */
+.login-footer {
+  height: 60px;
+  background-color: #151522;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: #ccc;
+  font-size: 14px;
+}
+
+/* Logo (placeholder) */
+.login-footer img {
+  height: 30px;
+}

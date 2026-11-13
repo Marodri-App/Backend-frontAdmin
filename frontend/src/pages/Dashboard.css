@@ -1,0 +1,250 @@
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+}
+
+/* LAYOUT GENERAL */
+
+.dashboard {
+  display: flex;
+  height: 100vh;
+  width: 100%;
+  background-color: #f4f4f9;
+  overflow: hidden;
+  font-family: Arial, sans-serif;
+}
+
+/* SIDEBAR */
+
+.dashboard-sidebar {
+  width: 250px;
+  min-width: 250px;
+  background-color: #d1d5d8;
+  color: #030507;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  transition:
+    width 0.3s ease,
+    min-width 0.3s ease;
+}
+
+.dashboard-sidebar.collapsed {
+  width: 60px;
+  min-width: 60px;
+  padding: 1rem 0.5rem;
+}
+
+/* CABECERA */
+
+.dashboard-top {
+  height: 60px;
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 2rem;
+}
+
+.dashboard-top img {
+  object-fit: contain;
+  max-width: 82%;
+  max-height: 60px;
+}
+
+.dashboard-sidebar.collapsed .dashboard-top {
+  justify-content: center;
+}
+
+/* BOTÓN MENU */
+
+.dashboard-toggle {
+  font-size: 24px;
+  background: transparent;
+  border: none;
+  color: #030507;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.dashboard-toggle svg {
+  font-size: 25px;
+}
+
+/* GRUPOS */
+
+.dasboard-work,
+.dashboard-info,
+.dashboard-admin {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dashboard-info {
+  margin-top: 35px;
+}
+
+.dashboard-admin {
+  margin-top: 35px;
+  height: 100%;
+  position: relative;
+}
+
+/* BOTONES */
+
+.dasboard-work button,
+.dashboard-info button,
+.dashboard-admin button {
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: 10px;
+  background-color: #df6400;
+  color: white;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+  min-width: 0;
+}
+
+.dasboard-work button svg,
+.dashboard-info button svg,
+.dashboard-admin button svg {
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.dasboard-work button:hover,
+.dashboard-info button:hover,
+.dashboard-admin button:hover {
+  background-color: #bd5500;
+  transform: translateX(3px);
+}
+
+/* SIDEBAR COLAPSADO */
+
+.dashboard-sidebar.collapsed
+  .dasboard-work button,
+.dashboard-sidebar.collapsed
+  .dashboard-info button,
+.dashboard-sidebar.collapsed
+  .dashboard-admin button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  margin-left: auto;
+  margin-right: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+}
+
+.dashboard-sidebar.collapsed
+  .dasboard-work button svg,
+.dashboard-sidebar.collapsed
+  .dashboard-info button svg,
+.dashboard-sidebar.collapsed
+  .dashboard-admin button svg {
+  font-size: 22px;
+}
+
+.dashboard-sidebar.collapsed
+  .dasboard-work button:hover,
+.dashboard-sidebar.collapsed
+  .dashboard-info button:hover,
+.dashboard-sidebar.collapsed
+  .dashboard-admin button:hover {
+  transform: none;
+}
+
+/* LOGOUT */
+
+.dashboard-sidebar button.logout-btn {
+  margin-top: auto;
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: 10px;
+  background-color: #dc3545;
+  color: white;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dashboard-sidebar button.logout-btn:hover {
+  background-color: #b02a37;
+}
+
+.dashboard-sidebar button.logout-btn svg {
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.dashboard-sidebar.collapsed button.logout-btn {
+  width: 44px;
+  min-width: 44px;
+  max-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  max-height: 44px;
+  padding: 0;
+  margin-left: auto;
+  margin-right: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dashboard-sidebar.collapsed
+  button.logout-btn svg {
+  font-size: 22px;
+}
+
+/* CONTENT */
+
+.dashboard-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  overflow: hidden;
+  background-color: #f4f4f9;
+}
+
+/* TARJETA PRINCIPAL */
+
+.dashboard-page {
+  width: 100%;
+  margin: 2% auto;
+  height: 96%;
+  box-sizing: border-box;
+  background: white;
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+  overflow-y: auto;
+}

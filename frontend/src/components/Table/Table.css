@@ -1,0 +1,123 @@
+.table-wrapper {
+  width: 100%;
+  overflow-x: hidden;
+}
+
+.table-component {
+  width: 100%;
+  max-width: 100%;
+  border-collapse: collapse;
+  margin-top: 15px;
+  background: white;
+  font-size: 14px;
+  table-layout: fixed;
+}
+
+/* CABECERA */
+
+.table-component th {
+  height: 42px;
+  padding: 8px 8px;
+  border-bottom: 2px solid #d8d8d8;
+  background: #f1f1f1;
+  color: #030507;
+  font-weight: 700;
+  text-align: center;
+  vertical-align: middle;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.sortable-column {
+  cursor: pointer;
+  user-select: none;
+}
+
+.sortable-column:hover {
+  background: #e6e6e6;
+}
+
+.table-header-content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.sort-indicator {
+  color: #df6400;
+  font-size: 10px;
+  flex-shrink: 0;
+}
+
+/* CELDAS */
+
+.table-component td {
+  height: 42px;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border-bottom: 1px solid #e2e2e2;
+  color: #303236;
+  text-align: center;
+  vertical-align: middle;
+  line-height: 1.25;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+/* FILAS */
+
+.table-component tbody tr {
+  background: white;
+  transition: background-color 0.15s ease;
+}
+
+.table-component tbody tr:nth-child(even) {
+  background: #fafafa;
+}
+
+.table-component tbody tr:hover {
+  background: #fff3ec;
+}
+
+/* ACCIONES */
+
+.actions-column {
+  width: 120px;
+}
+
+.table-actions {
+  text-align: center;
+}
+
+.table-actions button {
+  margin: 2px;
+  padding: 5px 7px;
+  border: none;
+  border-radius: 6px;
+  background: #df6400;
+  color: white;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    transform 0.15s ease;
+}
+
+.table-actions button:hover {
+  background: #bd5500;
+  transform: translateY(-1px);
+}
+
+.table-actions button:active {
+  transform: translateY(0);
+}
+
+/* SIN RESULTADOS */
+
+.table-empty {
+  height: 80px !important;
+  color: #777 !important;
+  font-style: italic;
+}
