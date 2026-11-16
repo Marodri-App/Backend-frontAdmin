@@ -8,7 +8,11 @@ import AddressForm from "../AddressForm/AddressForm";
 import ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
 
-export default function EntityPage({ config }) {
+export default function EntityPage({
+  config,
+  onVerGraficos = null,
+  ocultarContenido = false,
+}) {
   const {
     title = "",
     endpoint = "",
@@ -196,7 +200,7 @@ export default function EntityPage({ config }) {
     return () => {
       cancelado = true;
     };
-  }, [afterCreateWriteModal, afterCreateData, afterCreateAction]);
+  }, [afterCreateWriteModal, afterCreateData, afterCreateAction, fetchData]);
 
   const cerrarAfterCreateWrite = () => {
     setAfterCreateWriteModal(false);
@@ -785,7 +789,11 @@ export default function EntityPage({ config }) {
                 {action.label}
               </button>
             ))}
-
+            {onVerGraficos && (
+              <button type="button" onClick={onVerGraficos}>
+                Ver gráficos
+              </button>
+            )}
             {features.exportExcel !== false && (
               <button onClick={exportarExcel}>Exportar Excel</button>
             )}
@@ -793,20 +801,24 @@ export default function EntityPage({ config }) {
         </div>
       </div>
 
-      <Table
-        columns={columns}
-        data={paginado}
-        sortConfig={sortConfig}
-        onSort={ordenar}
-        actions={actions}
-      />
+      {!ocultarContenido && (
+        <>
+          <Table
+            columns={columns}
+            data={paginado}
+            sortConfig={sortConfig}
+            onSort={ordenar}
+            actions={actions}
+          />
 
-      {features.pagination !== false && (
-        <Pagination
-          pagina={paginaActual}
-          setPagina={setPagina}
-          totalPaginas={totalPaginas}
-        />
+          {features.pagination !== false && (
+            <Pagination
+              pagina={paginaActual}
+              setPagina={setPagina}
+              totalPaginas={totalPaginas}
+            />
+          )}
+        </>
       )}
 
       <Modal
