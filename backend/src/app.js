@@ -67,6 +67,14 @@ app.use("/avisos", avisosRoutes);
 const fichajesRoutes = require("./routes/fichajes.routes");
 app.use("/fichajes", fichajesRoutes);
 
+// Ruta descargas
+const downloadsRoutes = require("./routes/downloads.routes");
+app.use("/downloads", downloadsRoutes);
+
+// Ruta documentos
+const documentosRoutes = require("./routes/documentos.routes");
+app.use("/documentos", documentosRoutes);
+
 // Ruta test
 const testRoutes = require("./routes/test.routes");
 app.use("/test", testRoutes);

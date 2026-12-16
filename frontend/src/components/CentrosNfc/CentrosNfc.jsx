@@ -3,6 +3,7 @@ import api from "../../api/axios";
 import Table from "../Table/Table";
 import Pagination from "../Pagination/Pagination";
 import Modal from "../Modal/Modal";
+import { saveAs } from "file-saver";
 import "../EntityPage/EntityPage.css";
 
 export default function CentrosNfc() {
@@ -26,6 +27,23 @@ export default function CentrosNfc() {
     setInfoTitle(title);
     setInfoMessage(message);
     setInfoModal(true);
+  };
+
+  const descargarNfc = async () => {
+    try {
+      const res = await api.get("/downloads/nfc/download", {
+        responseType: "blob",
+      });
+
+      saveAs(res.data, "Marodri-NFC-Setup.exe");
+    } catch (error) {
+      console.error(error);
+
+      mostrarInfo(
+        "Error",
+        "No se pudo descargar el instalador de Marodri NFC.",
+      );
+    }
   };
 
   const cerrarConfirmacion = () => {
@@ -283,15 +301,7 @@ export default function CentrosNfc() {
           </div>
 
           <div className="entity-actions">
-            <button
-              type="button"
-              onClick={() => {
-                const enlace = document.createElement("a");
-                enlace.href = `${import.meta.env.BASE_URL}descargas/Marodri-NFC-Setup.exe`;
-                enlace.download = "Marodri-NFC-Setup.exe";
-                enlace.click();
-              }}
-            >
+            <button type="button" onClick={descargarNfc}>
               Descargar Marodri NFC
             </button>
           </div>

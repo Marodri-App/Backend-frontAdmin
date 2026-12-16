@@ -1,3 +1,5 @@
+import { saveAs } from "file-saver";
+
 export const adminsConfig = {
   title: "Administradores",
 
@@ -48,4 +50,25 @@ export const adminsConfig = {
     exportExcel: true,
     passwordEditOptional: true,
   },
+
+  actions: [
+    {
+      label: "Descargar APK",
+      global: true,
+      refresh: false,
+      onClick: async (row, api) => {
+        try {
+          const res = await api.get("/downloads/android/download", {
+            responseType: "blob",
+          });
+
+          saveAs(res.data, "Marodri.apk");
+        } catch (error) {
+          console.error(error);
+
+          window.alert("No se pudo descargar la aplicación Marodri.");
+        }
+      },
+    },
+  ],
 };

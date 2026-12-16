@@ -10,6 +10,7 @@ import Mapa from "./Mapa";
 import Fichajes from "./fichajes";
 import Nfc from "./Nfc";
 import MapaPantallaCompleta from "../components/Mapa/MapaPantallaCompleta";
+import Documentacion from "../components/Documentacion/Documentacion";
 
 import logo from "../assets/Marodri-Principal.svg";
 
@@ -21,6 +22,7 @@ import {
   RiToolsFill,
   RiTimeFill,
   RiFileList3Fill,
+  RiFolderOpenFill,
   RiMessage2Fill,
   RiAdminFill,
   RiRfidFill,
@@ -112,6 +114,15 @@ export default function Dashboard({ logout }) {
           </button>
 
           <button
+            onClick={() => setPage("documentacion")}
+            title={collapsed ? "Documentación" : undefined}
+          >
+            <RiFolderOpenFill />
+
+            {!collapsed && <span>Documentación</span>}
+          </button>
+
+          <button
             onClick={() => setPage("avisos")}
             title={collapsed ? "Mensajes" : undefined}
           >
@@ -160,6 +171,7 @@ export default function Dashboard({ logout }) {
           {page === "servicios" && <Servicios />}
           {page === "informes" && <Informes />}
           {page === "avisos" && <Avisos />}
+          {page === "documentacion" && <Documentacion />}
 
           {page === "mapa" && (
             <Mapa onPantallaCompleta={() => setMapaPantallaCompleta(true)} />
