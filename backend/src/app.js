@@ -76,8 +76,10 @@ const documentosRoutes = require("./routes/documentos.routes");
 app.use("/documentos", documentosRoutes);
 
 // Ruta test
-const testRoutes = require("./routes/test.routes");
-app.use("/test", testRoutes);
+if (process.env.NODE_ENV !== "production") {
+  const testRoutes = require("./routes/test.routes");
+  app.use("/test", testRoutes);
+}
 
 // Puerto
 const PORT = process.env.PORT || 3000;

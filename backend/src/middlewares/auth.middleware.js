@@ -26,24 +26,31 @@ const verifyToken = async (req, res, next) => {
   }
 
   try {
-    if (decoded.tipo === "empleado") {
-      const [rows] = await db.query(
-        `
-        SELECT id
-        FROM usuarios
-        WHERE id = ?
-          AND tipo = 'empleado'
-          AND activo = 1
-        LIMIT 1
-        `,
-        [decoded.id],
-      );
+    if (decoded.tipo !== "admin" && decoded.tipo !== "empleado") {
+      return res.status(403).json({
+        message: "Tipo de usuario no autorizado",
+      });
+    }
 
-      if (rows.length === 0) {
-        return res.status(403).json({
-          message: "Empleado inactivo o no encontrado",
-        });
-      }
+    const [rows] = await db.query(
+      `
+      SELECT id
+      FROM usuarios
+      WHERE id = ?
+        AND tipo = ?
+        AND activo = 1
+      LIMIT 1
+      `,
+      [decoded.id, decoded.tipo],
+    );
+
+    if (rows.length === 0) {
+      return res.status(403).json({
+        message:
+          decoded.tipo === "empleado"
+            ? "Empleado inactivo o no encontrado"
+            : "Administrador inactivo o no encontrado",
+      });
     }
 
     req.user = decoded;

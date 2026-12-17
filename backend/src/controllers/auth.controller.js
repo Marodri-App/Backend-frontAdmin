@@ -23,7 +23,9 @@ exports.login = async (req, res) => {
     );
 
     if (rows.length === 0) {
-      return res.status(401).json({ message: "Usuario no encontrado" });
+      return res
+        .status(401)
+        .json({ message: "Email o contraseña incorrectos" });
     }
 
     const usuario = rows[0];
@@ -31,7 +33,15 @@ exports.login = async (req, res) => {
     const validPassword = await bcrypt.compare(password, usuario.password);
 
     if (!validPassword) {
-      return res.status(401).json({ message: "Contraseña incorrecta" });
+      return res
+        .status(401)
+        .json({ message: "Email o contraseña incorrectos" });
+    }
+
+    if (Number(usuario.activo) !== 1) {
+      return res.status(403).json({
+        message: "Administrador inactivo",
+      });
     }
 
     const token = jwt.sign(
@@ -97,21 +107,25 @@ exports.loginEmpleado = async (req, res) => {
     );
 
     if (rows.length === 0) {
-      return res.status(401).json({ message: "Empleado no encontrado" });
+      return res
+        .status(401)
+        .json({ message: "Email o contraseña incorrectos" });
     }
 
     const usuario = rows[0];
+
+    const validPassword = await bcrypt.compare(password, usuario.password);
+
+    if (!validPassword) {
+      return res
+        .status(401)
+        .json({ message: "Email o contraseña incorrectos" });
+    }
 
     if (Number(usuario.activo) !== 1) {
       return res.status(403).json({
         message: "Empleado inactivo",
       });
-    }
-
-    const validPassword = await bcrypt.compare(password, usuario.password);
-
-    if (!validPassword) {
-      return res.status(401).json({ message: "Contraseña incorrecta" });
     }
 
     const token = jwt.sign(
