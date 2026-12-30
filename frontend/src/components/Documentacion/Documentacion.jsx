@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import api from "../../api/axios";
 import Table from "../Table/Table";
@@ -25,15 +24,7 @@ const TIPOS = {
   },
 };
 
-const EXTENSIONES = [
-  ".pdf",
-  ".doc",
-  ".docx",
-  ".jpg",
-  ".jpeg",
-  ".png",
-  ".webp",
-];
+const EXTENSIONES = [".pdf", ".doc", ".docx", ".jpg", ".jpeg", ".png", ".webp"];
 
 const FORMATOS_VISUALIZABLES = [
   "application/pdf",
@@ -82,9 +73,7 @@ function obtenerNombreEntidad(entidad, tipo) {
   if (tipo === "empleados") {
     return [
       entidad.codigo,
-      [entidad.nombre, entidad.apellidos]
-        .filter(Boolean)
-        .join(" "),
+      [entidad.nombre, entidad.apellidos].filter(Boolean).join(" "),
     ]
       .filter(Boolean)
       .join(" - ");
@@ -96,9 +85,7 @@ function obtenerNombreEntidad(entidad, tipo) {
       .join(" - ");
   }
 
-  return [entidad.codigo, entidad.nombre]
-    .filter(Boolean)
-    .join(" - ");
+  return [entidad.codigo, entidad.nombre].filter(Boolean).join(" - ");
 }
 
 function normalizarTexto(texto) {
@@ -130,16 +117,16 @@ export default function Documentacion() {
   const [entidades, setEntidades] = useState([]);
   const [entidadId, setEntidadId] = useState("");
   const [busqueda, setBusqueda] = useState("");
+  const [mostrarInactivos, setMostrarInactivos] = useState(false);
+  const [paginaEntidades, setPaginaEntidades] = useState(1);
 
   const [documentos, setDocumentos] = useState([]);
   const [pagina, setPagina] = useState(1);
   const [recarga, setRecarga] = useState(0);
 
-  const [cargandoEntidades, setCargandoEntidades] =
-    useState(true);
+  const [cargandoEntidades, setCargandoEntidades] = useState(true);
 
-  const [cargandoDocumentos, setCargandoDocumentos] =
-    useState(false);
+  const [cargandoDocumentos, setCargandoDocumentos] = useState(false);
 
   const [errorEntidades, setErrorEntidades] = useState("");
   const [errorDocumentos, setErrorDocumentos] = useState("");
@@ -150,27 +137,21 @@ export default function Documentacion() {
   const [edicionModal, setEdicionModal] = useState(false);
   const [borradoModal, setBorradoModal] = useState(false);
 
-  const [documentoSeleccionado, setDocumentoSeleccionado] =
-    useState(null);
+  const [documentoSeleccionado, setDocumentoSeleccionado] = useState(null);
 
   const [archivo, setArchivo] = useState(null);
   const [descripcion, setDescripcion] = useState("");
   const [errorFormulario, setErrorFormulario] = useState("");
 
-  const [visualizacionModal, setVisualizacionModal] =
-    useState(false);
+  const [visualizacionModal, setVisualizacionModal] = useState(false);
 
-  const [visualizacionBlob, setVisualizacionBlob] =
-    useState(null);
+  const [visualizacionBlob, setVisualizacionBlob] = useState(null);
 
-  const [visualizacionUrl, setVisualizacionUrl] =
-    useState("");
+  const [visualizacionUrl, setVisualizacionUrl] = useState("");
 
-  const [visualizacionTipo, setVisualizacionTipo] =
-    useState("");
+  const [visualizacionTipo, setVisualizacionTipo] = useState("");
 
-  const [visualizacionNombre, setVisualizacionNombre] =
-    useState("");
+  const [visualizacionNombre, setVisualizacionNombre] = useState("");
 
   const [infoModal, setInfoModal] = useState(false);
   const [infoTitle, setInfoTitle] = useState("");
@@ -199,9 +180,7 @@ export default function Documentacion() {
         });
 
         if (!cancelado) {
-          const datos = Array.isArray(res.data)
-            ? res.data
-            : [];
+          const datos = Array.isArray(res.data) ? res.data : [];
 
           setEntidades(
             [...datos].sort((a, b) =>
@@ -217,9 +196,7 @@ export default function Documentacion() {
         if (!cancelado) {
           console.error(error);
 
-          setErrorEntidades(
-            "No se pudieron cargar las entidades.",
-          );
+          setErrorEntidades("No se pudieron cargar las entidades.");
         }
       } finally {
         if (!cancelado) {
@@ -257,25 +234,18 @@ export default function Documentacion() {
       setCargandoDocumentos(true);
 
       try {
-        const res = await api.get(
-          `/documentos/${tipo}/${entidadId}`,
-          {
-            signal: controller.signal,
-          },
-        );
+        const res = await api.get(`/documentos/${tipo}/${entidadId}`, {
+          signal: controller.signal,
+        });
 
         if (!cancelado) {
-          setDocumentos(
-            Array.isArray(res.data) ? res.data : [],
-          );
+          setDocumentos(Array.isArray(res.data) ? res.data : []);
         }
       } catch (error) {
         if (!cancelado) {
           console.error(error);
 
-          setErrorDocumentos(
-            "No se pudieron cargar los documentos.",
-          );
+          setErrorDocumentos("No se pudieron cargar los documentos.");
         }
       } finally {
         if (!cancelado) {
@@ -315,8 +285,10 @@ export default function Documentacion() {
     setEntidades([]);
     setEntidadId("");
     setBusqueda("");
+    setMostrarInactivos(false);
     setDocumentos([]);
     setPagina(1);
+    setPaginaEntidades(1);
     setErrorEntidades("");
     setErrorDocumentos("");
     setCargandoEntidades(true);
@@ -326,7 +298,9 @@ export default function Documentacion() {
 
   // SELECCIONAR ENTIDAD
   const seleccionarEntidad = (id) => {
-    setEntidadId(id);
+    if (procesando) return;
+
+    setEntidadId(id ? String(id) : "");
     setDocumentos([]);
     setPagina(1);
     setErrorDocumentos("");
@@ -346,11 +320,7 @@ export default function Documentacion() {
 
     const nombre = nuevoArchivo.name.toLowerCase();
 
-    if (
-      !EXTENSIONES.some((extension) =>
-        nombre.endsWith(extension),
-      )
-    ) {
+    if (!EXTENSIONES.some((extension) => nombre.endsWith(extension))) {
       return "Formato de archivo no permitido.";
     }
 
@@ -436,10 +406,7 @@ export default function Documentacion() {
       formData.append("archivo", archivo);
       formData.append("descripcion", descripcion.trim());
 
-      await api.post(
-        `/documentos/${tipo}/${entidadId}`,
-        formData,
-      );
+      await api.post(`/documentos/${tipo}/${entidadId}`, formData);
 
       setSubidaModal(false);
       setArchivo(null);
@@ -456,10 +423,7 @@ export default function Documentacion() {
       console.error(error);
 
       setErrorFormulario(
-        await obtenerMensajeError(
-          error,
-          "No se pudo subir el documento.",
-        ),
+        await obtenerMensajeError(error, "No se pudo subir el documento."),
       );
     } finally {
       setProcesando(false);
@@ -529,17 +493,13 @@ export default function Documentacion() {
 
       mostrarInfo(
         "Documento actualizado",
-        res.data.message ||
-          "El documento se ha actualizado correctamente.",
+        res.data.message || "El documento se ha actualizado correctamente.",
       );
     } catch (error) {
       console.error(error);
 
       setErrorFormulario(
-        await obtenerMensajeError(
-          error,
-          "No se pudo actualizar el documento.",
-        ),
+        await obtenerMensajeError(error, "No se pudo actualizar el documento."),
       );
     } finally {
       setProcesando(false);
@@ -553,12 +513,9 @@ export default function Documentacion() {
     setProcesando(true);
 
     try {
-      const res = await api.get(
-        `/documentos/${documento.id}/download`,
-        {
-          responseType: "blob",
-        },
-      );
+      const res = await api.get(`/documentos/${documento.id}/download`, {
+        responseType: "blob",
+      });
 
       saveAs(res.data, documento.nombre_original);
     } catch (error) {
@@ -566,10 +523,7 @@ export default function Documentacion() {
 
       mostrarInfo(
         "Error",
-        await obtenerMensajeError(
-          error,
-          "No se pudo descargar el documento.",
-        ),
+        await obtenerMensajeError(error, "No se pudo descargar el documento."),
       );
     } finally {
       setProcesando(false);
@@ -580,21 +534,16 @@ export default function Documentacion() {
   const visualizarDocumento = async (documento) => {
     if (procesando) return;
 
-    if (
-      !FORMATOS_VISUALIZABLES.includes(documento.tipo_mime)
-    ) {
+    if (!FORMATOS_VISUALIZABLES.includes(documento.tipo_mime)) {
       return;
     }
 
     setProcesando(true);
 
     try {
-      const res = await api.get(
-        `/documentos/${documento.id}/view`,
-        {
-          responseType: "blob",
-        },
-      );
+      const res = await api.get(`/documentos/${documento.id}/view`, {
+        responseType: "blob",
+      });
 
       setVisualizacionBlob(res.data);
       setVisualizacionTipo(documento.tipo_mime);
@@ -605,10 +554,7 @@ export default function Documentacion() {
 
       mostrarInfo(
         "Error",
-        await obtenerMensajeError(
-          error,
-          "No se pudo visualizar el documento.",
-        ),
+        await obtenerMensajeError(error, "No se pudo visualizar el documento."),
       );
     } finally {
       setProcesando(false);
@@ -647,9 +593,7 @@ export default function Documentacion() {
     setProcesando(true);
 
     try {
-      await api.delete(
-        `/documentos/${documentoSeleccionado.id}`,
-      );
+      await api.delete(`/documentos/${documentoSeleccionado.id}`);
 
       setBorradoModal(false);
       setDocumentoSeleccionado(null);
@@ -668,10 +612,7 @@ export default function Documentacion() {
 
       mostrarInfo(
         "Error",
-        await obtenerMensajeError(
-          error,
-          "No se pudo eliminar el documento.",
-        ),
+        await obtenerMensajeError(error, "No se pudo eliminar el documento."),
       );
     } finally {
       setProcesando(false);
@@ -679,23 +620,77 @@ export default function Documentacion() {
   };
 
   // FILTRAR ENTIDADES
-  const entidadesFiltradas = entidades.filter((entidad) =>
-    normalizarTexto(
+  const entidadesFiltradas = entidades.filter((entidad) => {
+    if (
+      tipo === "empleados" &&
+      !mostrarInactivos &&
+      Number(entidad.activo) !== 1
+    ) {
+      return false;
+    }
+
+    const textoBusqueda = [
       obtenerNombreEntidad(entidad, tipo),
-    ).includes(normalizarTexto(busqueda)),
-  );
+      tipo === "centros" ? entidad.direccion : "",
+      tipo === "servicios" ? entidad.nombre_centro : "",
+    ].join(" ");
+
+    return normalizarTexto(textoBusqueda).includes(normalizarTexto(busqueda));
+  });
 
   const entidadSeleccionada = entidades.find(
     (entidad) => String(entidad.id) === entidadId,
   );
 
-  const opcionesEntidades =
-    entidadSeleccionada &&
-    !entidadesFiltradas.some(
-      (entidad) => String(entidad.id) === entidadId,
-    )
-      ? [entidadSeleccionada, ...entidadesFiltradas]
-      : entidadesFiltradas;
+  // COLUMNAS DE ENTIDADES
+  const columnasEntidades =
+    tipo === "empleados"
+      ? [
+          { key: "codigo", label: "Código" },
+          { key: "nombre", label: "Nombre" },
+          { key: "apellidos", label: "Apellidos" },
+          { key: "estado_activo", label: "Estado" },
+        ]
+      : tipo === "centros"
+        ? [
+            { key: "codigo", label: "Código" },
+            { key: "nombre", label: "Nombre" },
+            { key: "direccion", label: "Dirección" },
+          ]
+        : [
+            { key: "codigo_servicio", label: "Código" },
+            { key: "nombre", label: "Nombre" },
+            { key: "nombre_centro", label: "Centro" },
+          ];
+
+  // ACCIONES DE ENTIDADES
+  const accionesEntidades = [
+    {
+      label: "Ver documentos",
+      onClick: (entidad) => seleccionarEntidad(entidad.id),
+    },
+  ];
+
+  // FORMATEAR ENTIDADES
+  const entidadesFormateadas = entidadesFiltradas.map((entidad) => ({
+    ...entidad,
+    estado_activo: Number(entidad.activo) === 1 ? "Activo" : "Inactivo",
+  }));
+
+  // PAGINACIÓN DE ENTIDADES
+  const totalPaginasEntidades = Math.ceil(
+    entidadesFormateadas.length / POR_PAGINA,
+  );
+
+  const paginaActualEntidades =
+    totalPaginasEntidades === 0
+      ? 1
+      : Math.min(paginaEntidades, totalPaginasEntidades);
+
+  const entidadesPaginadas = entidadesFormateadas.slice(
+    (paginaActualEntidades - 1) * POR_PAGINA,
+    paginaActualEntidades * POR_PAGINA,
+  );
 
   // COLUMNAS
   const columns = [
@@ -752,38 +747,25 @@ export default function Documentacion() {
   ];
 
   // FORMATEAR DATOS PARA LA TABLA
-  const documentosFormateados = documentos.map(
-    (documento) => ({
-      ...documento,
+  const documentosFormateados = documentos.map((documento) => ({
+    ...documento,
 
-      descripcion: documento.descripcion || "—",
+    descripcion: documento.descripcion || "—",
 
-      tamano_formateado: formatearTamano(documento.tamano),
+    tamano_formateado: formatearTamano(documento.tamano),
 
-      fecha_subida_formateada: formatearFecha(
-        documento.fecha_subida,
-      ),
+    fecha_subida_formateada: formatearFecha(documento.fecha_subida),
 
-      ultima_edicion_formateada: formatearFecha(
-        documento.ultima_edicion,
-      ),
+    ultima_edicion_formateada: formatearFecha(documento.ultima_edicion),
 
-      nombre_subido_por:
-        documento.nombre_subido_por || "—",
+    nombre_subido_por: documento.nombre_subido_por || "—",
 
-      nombre_editado_por:
-        documento.nombre_editado_por || "—",
-    }),
-  );
+    nombre_editado_por: documento.nombre_editado_por || "—",
+  }));
 
-  const totalPaginas = Math.ceil(
-    documentosFormateados.length / POR_PAGINA,
-  );
+  const totalPaginas = Math.ceil(documentosFormateados.length / POR_PAGINA);
 
-  const paginaActual =
-    totalPaginas === 0
-      ? 1
-      : Math.min(pagina, totalPaginas);
+  const paginaActual = totalPaginas === 0 ? 1 : Math.min(pagina, totalPaginas);
 
   const paginado = documentosFormateados.slice(
     (paginaActual - 1) * POR_PAGINA,
@@ -811,65 +793,66 @@ export default function Documentacion() {
           ))}
         </div>
 
-        {/* BUSCADOR Y SELECTOR */}
+        {/* BUSCADOR Y ACCIONES */}
         <div className="documentacion-toolbar">
-          <div className="documentacion-filtros">
-            <input
-              type="text"
-              placeholder={`Buscar ${TIPOS[tipo].singular}...`}
-              value={busqueda}
-              disabled={cargandoEntidades || procesando}
-              onChange={(e) => setBusqueda(e.target.value)}
-            />
+          {!entidadId ? (
+            <div className="documentacion-filtros">
+              <input
+                type="text"
+                placeholder={`Buscar ${TIPOS[tipo].singular}...`}
+                value={busqueda}
+                disabled={cargandoEntidades || procesando}
+                onChange={(e) => {
+                  setBusqueda(e.target.value);
+                  setPaginaEntidades(1);
+                }}
+              />
 
-            <select
-              aria-label={`Seleccionar ${TIPOS[tipo].singular}`}
-              value={entidadId}
-              disabled={cargandoEntidades || procesando}
-              onChange={(e) =>
-                seleccionarEntidad(e.target.value)
-              }
-            >
-              <option value="">
-                {cargandoEntidades
-                  ? "Cargando..."
-                  : `Seleccionar ${TIPOS[tipo].singular}`}
-              </option>
+              {tipo === "empleados" && (
+                <label className="documentacion-filter-checkbox">
+                  <input
+                    type="checkbox"
+                    checked={mostrarInactivos}
+                    disabled={cargandoEntidades || procesando}
+                    onChange={(e) => {
+                      setMostrarInactivos(e.target.checked);
+                      setPaginaEntidades(1);
+                    }}
+                  />
 
-              {opcionesEntidades.map((entidad) => (
-                <option
-                  key={entidad.id}
-                  value={String(entidad.id)}
+                  <span>Mostrar inactivos</span>
+                </label>
+              )}
+            </div>
+          ) : (
+            <>
+              <div className="documentacion-actions">
+                <button
+                  type="button"
+                  className="documentacion-volver"
+                  disabled={procesando}
+                  onClick={() => seleccionarEntidad("")}
                 >
-                  {obtenerNombreEntidad(entidad, tipo)}
-                </option>
-              ))}
-            </select>
-          </div>
+                  Volver al listado
+                </button>
+              </div>
 
-          <div className="documentacion-actions">
-            <button
-              type="button"
-              disabled={
-                !entidadId ||
-                procesando ||
-                cargandoDocumentos
-              }
-              onClick={abrirSubida}
-            >
-              Subir documento
-            </button>
-          </div>
+              <div className="documentacion-actions">
+                <button
+                  type="button"
+                  disabled={procesando || cargandoDocumentos}
+                  onClick={abrirSubida}
+                >
+                  Subir documento
+                </button>
+              </div>
+            </>
+          )}
         </div>
 
         {entidadSeleccionada && (
           <div className="documentacion-entidad">
-            <strong>
-              {obtenerNombreEntidad(
-                entidadSeleccionada,
-                tipo,
-              )}
-            </strong>
+            <strong>{obtenerNombreEntidad(entidadSeleccionada, tipo)}</strong>
 
             <span>
               {cargandoDocumentos
@@ -877,9 +860,7 @@ export default function Documentacion() {
                 : errorDocumentos
                   ? "Documentos no disponibles"
                   : `${documentos.length} ${
-                      documentos.length === 1
-                        ? "documento"
-                        : "documentos"
+                      documentos.length === 1 ? "documento" : "documentos"
                     }`}
             </span>
           </div>
@@ -896,23 +877,29 @@ export default function Documentacion() {
           Cargando {TIPOS[tipo].label.toLowerCase()}...
         </div>
       ) : !entidadId ? (
-        <div className="documentacion-empty">
-          Selecciona un {TIPOS[tipo].singular} para consultar
-          su documentación.
-        </div>
+        <>
+          <div className="documentacion-tabla-entidades">
+            <Table
+              columns={columnasEntidades}
+              data={entidadesPaginadas}
+              actions={accionesEntidades}
+            />
+          </div>
+
+          <Pagination
+            pagina={paginaActualEntidades}
+            setPagina={setPaginaEntidades}
+            totalPaginas={totalPaginasEntidades}
+          />
+        </>
       ) : cargandoDocumentos ? (
-        <div className="documentacion-empty">
-          Cargando documentos...
-        </div>
+        <div className="documentacion-empty">Cargando documentos...</div>
       ) : errorDocumentos ? (
         <div className="documentacion-empty documentacion-error">
           {errorDocumentos}
 
           <div className="documentacion-actions">
-            <button
-              type="button"
-              onClick={actualizarDocumentos}
-            >
+            <button type="button" onClick={actualizarDocumentos}>
               Reintentar
             </button>
           </div>
@@ -920,26 +907,22 @@ export default function Documentacion() {
       ) : (
         <>
           <div
-            className={`documentacion-tabla ${
-              procesando ? "procesando" : ""
-            }`}
+            className={`documentacion-tabla ${procesando ? "procesando" : ""}`}
           >
             <Table
               columns={columns}
               data={paginado.map((documento) => ({
                 ...documento,
-                descripcion_original:
-                  documentos.find(
-                    (item) => item.id === documento.id,
-                  )?.descripcion,
+                descripcion_original: documentos.find(
+                  (item) => item.id === documento.id,
+                )?.descripcion,
               }))}
               actions={actions.map((action) => ({
                 ...action,
                 onClick: (documento) =>
                   action.onClick({
                     ...documento,
-                    descripcion:
-                      documento.descripcion_original,
+                    descripcion: documento.descripcion_original,
                   }),
               }))}
             />
@@ -959,26 +942,18 @@ export default function Documentacion() {
         title="Subir documento"
         onClose={cerrarSubida}
       >
-        <form
-          className="documentacion-form"
-          onSubmit={handleSubirDocumento}
-        >
+        <form className="documentacion-form" onSubmit={handleSubirDocumento}>
           <div className="documentacion-form-field">
             <label>Asociado a</label>
 
             <div className="documentacion-archivo-actual">
               {entidadSeleccionada &&
-                obtenerNombreEntidad(
-                  entidadSeleccionada,
-                  tipo,
-                )}
+                obtenerNombreEntidad(entidadSeleccionada, tipo)}
             </div>
           </div>
 
           <div className="documentacion-form-field">
-            <label htmlFor="documentacion-archivo">
-              Archivo
-            </label>
+            <label htmlFor="documentacion-archivo">Archivo</label>
 
             <input
               id="documentacion-archivo"
@@ -989,16 +964,11 @@ export default function Documentacion() {
               required
             />
 
-            <small>
-              PDF, DOC, DOCX, JPG, JPEG, PNG y WebP.
-              Máximo 25 MB.
-            </small>
+            <small>PDF, DOC, DOCX, JPG, JPEG, PNG y WebP. Máximo 25 MB.</small>
           </div>
 
           <div className="documentacion-form-field">
-            <label htmlFor="documentacion-descripcion">
-              Descripción
-            </label>
+            <label htmlFor="documentacion-descripcion">Descripción</label>
 
             <textarea
               id="documentacion-descripcion"
@@ -1006,31 +976,20 @@ export default function Documentacion() {
               value={descripcion}
               maxLength={10000}
               disabled={procesando}
-              onChange={(e) =>
-                setDescripcion(e.target.value)
-              }
+              onChange={(e) => setDescripcion(e.target.value)}
             />
           </div>
 
           {errorFormulario && (
-            <p className="documentacion-error">
-              {errorFormulario}
-            </p>
+            <p className="documentacion-error">{errorFormulario}</p>
           )}
 
           <div className="documentacion-form-actions">
-            <button
-              type="submit"
-              disabled={procesando || !archivo}
-            >
+            <button type="submit" disabled={procesando || !archivo}>
               {procesando ? "Subiendo..." : "Subir"}
             </button>
 
-            <button
-              type="button"
-              disabled={procesando}
-              onClick={cerrarSubida}
-            >
+            <button type="button" disabled={procesando} onClick={cerrarSubida}>
               Cancelar
             </button>
           </div>
@@ -1043,10 +1002,7 @@ export default function Documentacion() {
         title="Editar documento"
         onClose={cerrarEdicion}
       >
-        <form
-          className="documentacion-form"
-          onSubmit={handleEditarDocumento}
-        >
+        <form className="documentacion-form" onSubmit={handleEditarDocumento}>
           <div className="documentacion-form-field">
             <label>Archivo actual</label>
 
@@ -1069,15 +1025,14 @@ export default function Documentacion() {
             />
 
             <small>
-              Si no seleccionas ningún archivo, se conservará
-              el documento actual.
+              Si no seleccionas ningún archivo, se conservará el documento
+              actual.
             </small>
 
             {archivo && (
               <p className="documentacion-aviso">
-                El archivo anterior será sustituido por el
-                nuevo. Se conservará la fecha de subida
-                original.
+                El archivo anterior será sustituido por el nuevo. Se conservará
+                la fecha de subida original.
               </p>
             )}
           </div>
@@ -1092,31 +1047,20 @@ export default function Documentacion() {
               value={descripcion}
               maxLength={10000}
               disabled={procesando}
-              onChange={(e) =>
-                setDescripcion(e.target.value)
-              }
+              onChange={(e) => setDescripcion(e.target.value)}
             />
           </div>
 
           {errorFormulario && (
-            <p className="documentacion-error">
-              {errorFormulario}
-            </p>
+            <p className="documentacion-error">{errorFormulario}</p>
           )}
 
           <div className="documentacion-form-actions">
-            <button
-              type="submit"
-              disabled={procesando}
-            >
+            <button type="submit" disabled={procesando}>
               {procesando ? "Guardando..." : "Guardar"}
             </button>
 
-            <button
-              type="button"
-              disabled={procesando}
-              onClick={cerrarEdicion}
-            >
+            <button type="button" disabled={procesando} onClick={cerrarEdicion}>
               Cancelar
             </button>
           </div>
@@ -1132,35 +1076,21 @@ export default function Documentacion() {
         <div className="documentacion-preview">
           {visualizacionUrl &&
             (visualizacionTipo === "application/pdf" ? (
-              <iframe
-                src={visualizacionUrl}
-                title={visualizacionNombre}
-              />
+              <iframe src={visualizacionUrl} title={visualizacionNombre} />
             ) : (
-              <img
-                src={visualizacionUrl}
-                alt={visualizacionNombre}
-              />
+              <img src={visualizacionUrl} alt={visualizacionNombre} />
             ))}
 
           <div className="documentacion-form-actions">
             <button
               type="button"
-              onClick={() =>
-                saveAs(
-                  visualizacionBlob,
-                  visualizacionNombre,
-                )
-              }
+              onClick={() => saveAs(visualizacionBlob, visualizacionNombre)}
               disabled={!visualizacionBlob}
             >
               Descargar
             </button>
 
-            <button
-              type="button"
-              onClick={cerrarVisualizacion}
-            >
+            <button type="button" onClick={cerrarVisualizacion}>
               Cerrar
             </button>
           </div>
@@ -1190,11 +1120,7 @@ export default function Documentacion() {
             {procesando ? "Eliminando..." : "Sí, eliminar"}
           </button>
 
-          <button
-            type="button"
-            disabled={procesando}
-            onClick={cerrarBorrado}
-          >
+          <button type="button" disabled={procesando} onClick={cerrarBorrado}>
             Cancelar
           </button>
         </div>
@@ -1209,10 +1135,7 @@ export default function Documentacion() {
         <p>{infoMessage}</p>
 
         <div className="documentacion-form-actions">
-          <button
-            type="button"
-            onClick={() => setInfoModal(false)}
-          >
+          <button type="button" onClick={() => setInfoModal(false)}>
             Aceptar
           </button>
         </div>

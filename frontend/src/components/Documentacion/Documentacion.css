@@ -1,4 +1,3 @@
-
 .documentacion-page {
   width: 100%;
   min-width: 0;
@@ -37,9 +36,7 @@
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
-  transition:
-    background-color 0.15s ease,
-    color 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .documentacion-tabs button:hover:not(:disabled) {
@@ -56,7 +53,6 @@
 }
 
 /* TOOLBAR */
-
 .documentacion-toolbar {
   display: flex;
   justify-content: space-between;
@@ -74,8 +70,9 @@
   flex-wrap: wrap;
 }
 
-.documentacion-filtros input,
-.documentacion-filtros select {
+.documentacion-filtros input[type="text"] {
+  width: 260px;
+  max-width: 100%;
   min-height: 40px;
   box-sizing: border-box;
   padding: 10px 12px;
@@ -85,32 +82,31 @@
   color: #030507;
   font-size: 14px;
   outline: none;
-  transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.documentacion-filtros input {
-  width: 260px;
-  max-width: 100%;
-}
-
-.documentacion-filtros select {
-  flex: 1;
-  min-width: 180px;
-  max-width: 100%;
-}
-
-.documentacion-filtros input:focus,
-.documentacion-filtros select:focus {
+.documentacion-filtros input[type="text"]:focus {
   border-color: #df6400;
-  box-shadow:
-    0 0 0 3px
-    rgba(223, 100, 0, 0.15);
+  box-shadow: 0 0 0 3px rgba(223, 100, 0, 0.15);
+}
+
+.documentacion-filter-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #030507;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.documentacion-filter-checkbox input {
+  width: 16px;
+  height: 16px;
+  accent-color: #df6400;
+  cursor: pointer;
 }
 
 /* ACCIONES GLOBALES */
-
 .documentacion-actions {
   display: flex;
   justify-content: flex-end;
@@ -128,10 +124,7 @@
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  transition:
-    background-color 0.15s ease,
-    transform 0.15s ease,
-    opacity 0.15s ease;
+  transition: background-color 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
 }
 
 .documentacion-actions button {
@@ -144,8 +137,16 @@
   transform: translateY(-1px);
 }
 
-/* ENTIDAD SELECCIONADA */
+.documentacion-actions button.documentacion-volver {
+  background: #b8bec3;
+  color: #030507;
+}
 
+.documentacion-actions button.documentacion-volver:hover:not(:disabled) {
+  background: #a7adb2;
+}
+
+/* ENTIDAD SELECCIONADA */
 .documentacion-entidad {
   display: flex;
   justify-content: space-between;
@@ -167,7 +168,30 @@
   font-size: 13px;
 }
 
-/* TABLA */
+/* TABLA DE ENTIDADES */
+.documentacion-tabla-entidades {
+  width: 100%;
+  min-width: 0;
+}
+
+.documentacion-tabla-entidades .table-wrapper {
+  overflow-x: auto;
+}
+
+.documentacion-tabla-entidades .table-component {
+  min-width: 550px;
+}
+
+.documentacion-tabla-entidades .actions-column {
+  width: 150px;
+}
+
+.documentacion-tabla-entidades .table-actions button {
+  min-height: 26px;
+  white-space: nowrap;
+}
+
+/* TABLA DE DOCUMENTOS */
 .documentacion-tabla {
   width: 100%;
   min-width: 0;
@@ -239,7 +263,6 @@
 }
 
 /* MODALES */
-
 .documentacion-page .modal-overlay {
   position: fixed;
   inset: 0;
@@ -301,9 +324,7 @@
   color: #030507;
   font: inherit;
   outline: none;
-  transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .documentacion-form-field input[type="file"] {
@@ -335,9 +356,7 @@
 .documentacion-form-field input:focus,
 .documentacion-form-field textarea:focus {
   border-color: #df6400;
-  box-shadow:
-    0 0 0 3px
-    rgba(223, 100, 0, 0.12);
+  box-shadow: 0 0 0 3px rgba(223, 100, 0, 0.12);
 }
 
 .documentacion-form-field small {
@@ -359,7 +378,6 @@
 }
 
 /* AVISOS Y ERRORES */
-
 .documentacion-aviso {
   margin: 5px 0 0;
   padding: 12px;
@@ -409,8 +427,7 @@
   color: #030507;
 }
 
-.documentacion-form-actions
-  button:not(:first-child):hover:not(:disabled) {
+.documentacion-form-actions button:not(:first-child):hover:not(:disabled) {
   background: #d1d5d8;
 }
 
@@ -472,8 +489,7 @@
     width: 100%;
   }
 
-  .documentacion-filtros input,
-  .documentacion-filtros select {
+  .documentacion-filtros input[type="text"] {
     width: 100%;
     flex: 1 1 100%;
   }
