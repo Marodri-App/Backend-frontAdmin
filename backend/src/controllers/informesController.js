@@ -1,4 +1,3 @@
-
 const db = require("../config/db");
 
 // OBTENER MES ANTERIOR
@@ -161,6 +160,7 @@ async function procesarCierreMes(mes, ano, { permitirExistente = false } = {}) {
           AND MONTH(f.hora_inicio) = ?
 
         WHERE u.tipo = 'empleado'
+          AND (u.activo = 1 OR f.id IS NOT NULL)
 
         GROUP BY
           u.id,
