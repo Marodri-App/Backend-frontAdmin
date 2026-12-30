@@ -24,7 +24,15 @@ const TIPOS = {
   },
 };
 
-const EXTENSIONES = [".pdf", ".doc", ".docx", ".jpg", ".jpeg", ".png", ".webp"];
+const EXTENSIONES = [
+  ".pdf",
+  ".doc",
+  ".docx",
+  ".jpg",
+  ".jpeg",
+  ".png",
+  ".webp",
+];
 
 const FORMATOS_VISUALIZABLES = [
   "application/pdf",
@@ -35,8 +43,35 @@ const FORMATOS_VISUALIZABLES = [
 
 const TAMANO_MAXIMO = 25 * 1024 * 1024;
 
-const POR_PAGINA = 15;
+const ORDEN_ENTIDADES_INICIAL = {
+  key: null,
+  direction: "asc",
+};
 
+const ORDEN_DOCUMENTOS_INICIAL = {
+  key: "fecha_subida_formateada",
+  direction: "desc",
+};
+
+const FILTROS_DOCUMENTOS_INICIALES = {
+  busqueda: "",
+  formato: "",
+  administrador: "",
+  desde: "",
+  hasta: "",
+};
+
+// FILAS POR PÁGINA
+function calcularFilasPorPagina() {
+  if (typeof window === "undefined") return 15;
+
+  return Math.max(
+    5,
+    Math.min(15, Math.floor((window.innerHeight - 430) / 42)),
+  );
+}
+
+// FORMATEAR FECHA
 function formatearFecha(fecha) {
   if (!fecha) return "—";
 
@@ -53,6 +88,22 @@ function formatearFecha(fecha) {
   });
 }
 
+// OBTENER FECHA LOCAL PARA LOS FILTROS
+function obtenerFechaLocal(fecha) {
+  if (!fecha) return "";
+
+  const date = new Date(fecha);
+
+  if (Number.isNaN(date.getTime())) return "";
+
+  const ano = date.getFullYear();
+  const mes = String(date.getMonth() + 1).padStart(2, "0");
+  const dia = String(date.getDate()).padStart(2, "0");
+
+  return `${ano}-${mes}-${dia}`;
+}
+
+// FORMATEAR TAMAÑO
 function formatearTamano(tamano) {
   const bytes = Number(tamano);
 
@@ -69,7 +120,18 @@ function formatearTamano(tamano) {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
+// OBTENER EXTENSIÓN
+function obtenerExtension(nombre) {
+  const archivo = String(nombre || "").toLowerCase();
+  const posicion = archivo.lastIndexOf(".");
+
+  return posicion >= 0 ? archivo.substring(posicion) : "";
+}
+
+// OBTENER NOMBRE DE ENTIDAD
 function obtenerNombreEntidad(entidad, tipo) {
+  if (!entidad) return "";
+
   if (tipo === "empleados") {
     return [
       entidad.codigo,
@@ -85,23 +147,27 @@ function obtenerNombreEntidad(entidad, tipo) {
       .join(" - ");
   }
 
-  return [entidad.codigo, entidad.nombre].filter(Boolean).join(" - ");
+  return [entidad.codigo, entidad.nombre]
+    .filter(Boolean)
+    .join(" - ");
 }
 
+// NORMALIZAR TEXTO
 function normalizarTexto(texto) {
-  return String(texto || "")
+  return String(texto ?? "")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
+    .toLowerCase()
+    .trim();
 }
 
+// OBTENER MENSAJE DE ERROR
 async function obtenerMensajeError(error, mensaje) {
   const data = error.response?.data;
 
   if (data instanceof Blob) {
     try {
       const contenido = JSON.parse(await data.text());
-
       return contenido.message || mensaje;
     } catch {
       return mensaje;
@@ -111,21 +177,101 @@ async function obtenerMensajeError(error, mensaje) {
   return data?.message || mensaje;
 }
 
+// ORDENAR TABLAS
+function ordenarDatos(datos, sortConfig, obtenerValor) {
+  if (!sortConfig.key) return datos;
+
+  const direccion = sortConfig.direction === "asc" ? 1 : -1;
+
+  return [...datos].sort((a, b) => {
+    const valorA = obtenerValor(a, sortConfig.key);
+    const valorB = obtenerValor(b, sortConfig.key);
+
+    const vacioA =
+      valorA === null ||
+      valorA === undefined ||
+      valorA === "" ||
+      (typeof valorA === "number" && Number.isNaN(valorA));
+
+    const vacioB =
+      valorB === null ||
+      valorB === undefined ||
+      valorB === "" ||
+      (typeof valorB === "number" && Number.isNaN(valorB));
+
+    if (vacioA && vacioB) return 0;
+    if (vacioA) return 1;
+    if (vacioB) return -1;
+
+    if (typeof valorA === "number" && typeof valorB === "number") {
+      return (valorA - valorB) * direccion;
+    }
+
+    return (
+      String(valorA).localeCompare(String(valorB), "es", {
+        numeric: true,
+        sensitivity: "base",
+      }) * direccion
+    );
+  });
+}
+
+// OBTENER VALOR REAL PARA ORDENAR DOCUMENTOS
+function obtenerValorDocumento(documento, key) {
+  switch (key) {
+    case "tamano_formateado":
+      return documento.tamano != null ? Number(documento.tamano) : null;
+
+    case "fecha_subida_formateada":
+      return documento.fecha_subida
+        ? new Date(documento.fecha_subida).getTime()
+        : null;
+
+    case "ultima_edicion_formateada":
+      return documento.ultima_edicion
+        ? new Date(documento.ultima_edicion).getTime()
+        : null;
+
+    default:
+      return documento[key];
+  }
+}
+
 export default function Documentacion() {
   const [tipo, setTipo] = useState("empleados");
 
+  // ENTIDADES
   const [entidades, setEntidades] = useState([]);
   const [entidadId, setEntidadId] = useState("");
   const [busqueda, setBusqueda] = useState("");
   const [mostrarInactivos, setMostrarInactivos] = useState(false);
   const [paginaEntidades, setPaginaEntidades] = useState(1);
 
+  // ORDENACIÓN DE ENTIDADES
+  const [sortEntidades, setSortEntidades] = useState(
+    ORDEN_ENTIDADES_INICIAL,
+  );
+
+  // DOCUMENTOS
   const [documentos, setDocumentos] = useState([]);
   const [pagina, setPagina] = useState(1);
   const [recarga, setRecarga] = useState(0);
 
-  const [cargandoEntidades, setCargandoEntidades] = useState(true);
+  // ORDENACIÓN DE DOCUMENTOS
+  const [sortDocumentos, setSortDocumentos] = useState(
+    ORDEN_DOCUMENTOS_INICIAL,
+  );
 
+  // FILTROS DE DOCUMENTOS
+  const [filtrosDocumentos, setFiltrosDocumentos] = useState(
+    FILTROS_DOCUMENTOS_INICIALES,
+  );
+
+  // PAGINACIÓN
+  const [porPagina, setPorPagina] = useState(calcularFilasPorPagina);
+
+  // ESTADOS DE CARGA
+  const [cargandoEntidades, setCargandoEntidades] = useState(true);
   const [cargandoDocumentos, setCargandoDocumentos] = useState(false);
 
   const [errorEntidades, setErrorEntidades] = useState("");
@@ -133,26 +279,26 @@ export default function Documentacion() {
 
   const [procesando, setProcesando] = useState(false);
 
+  // MODALES
   const [subidaModal, setSubidaModal] = useState(false);
   const [edicionModal, setEdicionModal] = useState(false);
   const [borradoModal, setBorradoModal] = useState(false);
 
   const [documentoSeleccionado, setDocumentoSeleccionado] = useState(null);
 
+  // FORMULARIO
   const [archivo, setArchivo] = useState(null);
   const [descripcion, setDescripcion] = useState("");
   const [errorFormulario, setErrorFormulario] = useState("");
 
+  // VISUALIZACIÓN
   const [visualizacionModal, setVisualizacionModal] = useState(false);
-
   const [visualizacionBlob, setVisualizacionBlob] = useState(null);
-
   const [visualizacionUrl, setVisualizacionUrl] = useState("");
-
   const [visualizacionTipo, setVisualizacionTipo] = useState("");
-
   const [visualizacionNombre, setVisualizacionNombre] = useState("");
 
+  // INFORMACIÓN
   const [infoModal, setInfoModal] = useState(false);
   const [infoTitle, setInfoTitle] = useState("");
   const [infoMessage, setInfoMessage] = useState("");
@@ -163,17 +309,25 @@ export default function Documentacion() {
     setInfoModal(true);
   };
 
+  // ADAPTAR PAGINACIÓN A LA PANTALLA
+  useEffect(() => {
+    const ajustarFilas = () => {
+      setPorPagina(calcularFilasPorPagina());
+    };
+
+    window.addEventListener("resize", ajustarFilas);
+
+    return () => {
+      window.removeEventListener("resize", ajustarFilas);
+    };
+  }, []);
+
   // CARGAR ENTIDADES
   useEffect(() => {
     let cancelado = false;
-
     const controller = new AbortController();
 
     const cargarEntidades = async () => {
-      setCargandoEntidades(true);
-      setErrorEntidades("");
-      setEntidades([]);
-
       try {
         const res = await api.get(TIPOS[tipo].endpoint, {
           signal: controller.signal,
@@ -195,7 +349,6 @@ export default function Documentacion() {
       } catch (error) {
         if (!cancelado) {
           console.error(error);
-
           setErrorEntidades("No se pudieron cargar las entidades.");
         }
       } finally {
@@ -215,24 +368,12 @@ export default function Documentacion() {
 
   // CARGAR DOCUMENTOS
   useEffect(() => {
-    let cancelado = false;
+    if (!entidadId) return;
 
+    let cancelado = false;
     const controller = new AbortController();
 
-    setDocumentos([]);
-    setErrorDocumentos("");
-
-    if (!entidadId) {
-      setCargandoDocumentos(false);
-
-      return () => {
-        controller.abort();
-      };
-    }
-
     const cargarDocumentos = async () => {
-      setCargandoDocumentos(true);
-
       try {
         const res = await api.get(`/documentos/${tipo}/${entidadId}`, {
           signal: controller.signal,
@@ -244,7 +385,6 @@ export default function Documentacion() {
       } catch (error) {
         if (!cancelado) {
           console.error(error);
-
           setErrorDocumentos("No se pudieron cargar los documentos.");
         }
       } finally {
@@ -262,21 +402,14 @@ export default function Documentacion() {
     };
   }, [tipo, entidadId, recarga]);
 
-  // CREAR Y LIBERAR URL DE VISUALIZACIÓN
+  // LIBERAR URL DE VISUALIZACIÓN
   useEffect(() => {
-    if (!visualizacionBlob) {
-      setVisualizacionUrl("");
-      return;
-    }
-
-    const url = URL.createObjectURL(visualizacionBlob);
-
-    setVisualizacionUrl(url);
+    if (!visualizacionUrl) return;
 
     return () => {
-      URL.revokeObjectURL(url);
+      URL.revokeObjectURL(visualizacionUrl);
     };
-  }, [visualizacionBlob]);
+  }, [visualizacionUrl]);
 
   // CAMBIAR PESTAÑA
   const cambiarTipo = (nuevoTipo) => {
@@ -289,10 +422,13 @@ export default function Documentacion() {
     setDocumentos([]);
     setPagina(1);
     setPaginaEntidades(1);
+    setSortEntidades(ORDEN_ENTIDADES_INICIAL);
+    setSortDocumentos(ORDEN_DOCUMENTOS_INICIAL);
+    setFiltrosDocumentos(FILTROS_DOCUMENTOS_INICIALES);
     setErrorEntidades("");
     setErrorDocumentos("");
     setCargandoEntidades(true);
-
+    setCargandoDocumentos(false);
     setTipo(nuevoTipo);
   };
 
@@ -300,16 +436,64 @@ export default function Documentacion() {
   const seleccionarEntidad = (id) => {
     if (procesando) return;
 
-    setEntidadId(id ? String(id) : "");
+    const nuevoId = id ? String(id) : "";
+
+    if (nuevoId === entidadId) return;
+
+    setEntidadId(nuevoId);
     setDocumentos([]);
     setPagina(1);
+    setSortDocumentos(ORDEN_DOCUMENTOS_INICIAL);
+    setFiltrosDocumentos(FILTROS_DOCUMENTOS_INICIALES);
     setErrorDocumentos("");
-    setCargandoDocumentos(Boolean(id));
+    setCargandoDocumentos(Boolean(nuevoId));
   };
 
   // ACTUALIZAR LISTADO
   const actualizarDocumentos = () => {
+    if (!entidadId) return;
+
+    setCargandoDocumentos(true);
+    setErrorDocumentos("");
     setRecarga((prev) => prev + 1);
+  };
+
+  // CAMBIAR ORDEN DE ENTIDADES
+  const handleSortEntidades = (key) => {
+    setSortEntidades((prev) => ({
+      key,
+      direction:
+        prev.key === key && prev.direction === "asc" ? "desc" : "asc",
+    }));
+
+    setPaginaEntidades(1);
+  };
+
+  // CAMBIAR ORDEN DE DOCUMENTOS
+  const handleSortDocumentos = (key) => {
+    setSortDocumentos((prev) => ({
+      key,
+      direction:
+        prev.key === key && prev.direction === "asc" ? "desc" : "asc",
+    }));
+
+    setPagina(1);
+  };
+
+  // CAMBIAR FILTRO DE DOCUMENTOS
+  const cambiarFiltroDocumento = (campo, valor) => {
+    setFiltrosDocumentos((prev) => ({
+      ...prev,
+      [campo]: valor,
+    }));
+
+    setPagina(1);
+  };
+
+  // LIMPIAR FILTROS
+  const limpiarFiltrosDocumentos = () => {
+    setFiltrosDocumentos(FILTROS_DOCUMENTOS_INICIALES);
+    setPagina(1);
   };
 
   // VALIDAR ARCHIVO
@@ -355,9 +539,7 @@ export default function Documentacion() {
     if (error) {
       setErrorFormulario(error);
       setArchivo(null);
-
       e.target.value = "";
-
       return;
     }
 
@@ -435,7 +617,7 @@ export default function Documentacion() {
     if (procesando) return;
 
     setDocumentoSeleccionado(documento);
-    setDescripcion(documento.descripcion || "");
+    setDescripcion(documento.descripcion_original ?? documento.descripcion ?? "");
     setArchivo(null);
     setErrorFormulario("");
     setEdicionModal(true);
@@ -545,7 +727,10 @@ export default function Documentacion() {
         responseType: "blob",
       });
 
+      const url = URL.createObjectURL(res.data);
+
       setVisualizacionBlob(res.data);
+      setVisualizacionUrl(url);
       setVisualizacionTipo(documento.tipo_mime);
       setVisualizacionNombre(documento.nombre_original);
       setVisualizacionModal(true);
@@ -619,6 +804,11 @@ export default function Documentacion() {
     }
   };
 
+  // ENTIDAD SELECCIONADA
+  const entidadSeleccionada = entidades.find(
+    (entidad) => String(entidad.id) === entidadId,
+  );
+
   // FILTRAR ENTIDADES
   const entidadesFiltradas = entidades.filter((entidad) => {
     if (
@@ -635,12 +825,10 @@ export default function Documentacion() {
       tipo === "servicios" ? entidad.nombre_centro : "",
     ].join(" ");
 
-    return normalizarTexto(textoBusqueda).includes(normalizarTexto(busqueda));
+    return normalizarTexto(textoBusqueda).includes(
+      normalizarTexto(busqueda),
+    );
   });
-
-  const entidadSeleccionada = entidades.find(
-    (entidad) => String(entidad.id) === entidadId,
-  );
 
   // COLUMNAS DE ENTIDADES
   const columnasEntidades =
@@ -677,9 +865,16 @@ export default function Documentacion() {
     estado_activo: Number(entidad.activo) === 1 ? "Activo" : "Inactivo",
   }));
 
+  // ORDENAR ENTIDADES
+  const entidadesOrdenadas = ordenarDatos(
+    entidadesFormateadas,
+    sortEntidades,
+    (entidad, key) => entidad[key],
+  );
+
   // PAGINACIÓN DE ENTIDADES
   const totalPaginasEntidades = Math.ceil(
-    entidadesFormateadas.length / POR_PAGINA,
+    entidadesOrdenadas.length / porPagina,
   );
 
   const paginaActualEntidades =
@@ -687,44 +882,95 @@ export default function Documentacion() {
       ? 1
       : Math.min(paginaEntidades, totalPaginasEntidades);
 
-  const entidadesPaginadas = entidadesFormateadas.slice(
-    (paginaActualEntidades - 1) * POR_PAGINA,
-    paginaActualEntidades * POR_PAGINA,
+  const entidadesPaginadas = entidadesOrdenadas.slice(
+    (paginaActualEntidades - 1) * porPagina,
+    paginaActualEntidades * porPagina,
   );
 
-  // COLUMNAS
+  // ADMINISTRADORES QUE HAN SUBIDO DOCUMENTOS
+  const administradoresDocumentos = Array.from(
+    new Map(
+      documentos
+        .filter((documento) => documento.subido_por != null)
+        .map((documento) => [
+          String(documento.subido_por),
+          {
+            id: String(documento.subido_por),
+            nombre:
+              documento.nombre_subido_por ||
+              `Administrador ${documento.subido_por}`,
+          },
+        ]),
+    ).values(),
+  ).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+
+  // FILTRAR DOCUMENTOS
+  const documentosFiltrados = documentos.filter((documento) => {
+    const textoBusqueda = [
+      documento.nombre_original,
+      documento.descripcion,
+    ]
+      .filter(Boolean)
+      .join(" ");
+
+    if (
+      filtrosDocumentos.busqueda &&
+      !normalizarTexto(textoBusqueda).includes(
+        normalizarTexto(filtrosDocumentos.busqueda),
+      )
+    ) {
+      return false;
+    }
+
+    if (
+      filtrosDocumentos.formato &&
+      obtenerExtension(documento.nombre_original) !== filtrosDocumentos.formato
+    ) {
+      return false;
+    }
+
+    if (
+      filtrosDocumentos.administrador &&
+      String(documento.subido_por) !== filtrosDocumentos.administrador
+    ) {
+      return false;
+    }
+
+    const fechaSubida = obtenerFechaLocal(documento.fecha_subida);
+
+    if (
+      filtrosDocumentos.desde &&
+      (!fechaSubida || fechaSubida < filtrosDocumentos.desde)
+    ) {
+      return false;
+    }
+
+    if (
+      filtrosDocumentos.hasta &&
+      (!fechaSubida || fechaSubida > filtrosDocumentos.hasta)
+    ) {
+      return false;
+    }
+
+    return true;
+  });
+
+  const filtrosDocumentosActivos = Object.values(filtrosDocumentos).some(
+    (valor) => valor !== "",
+  );
+
+  // COLUMNAS DE DOCUMENTOS
   const columns = [
-    {
-      key: "nombre_original",
-      label: "Documento",
-    },
-    {
-      key: "descripcion",
-      label: "Descripción",
-    },
-    {
-      key: "tamano_formateado",
-      label: "Tamaño",
-    },
-    {
-      key: "fecha_subida_formateada",
-      label: "Fecha de subida",
-    },
-    {
-      key: "nombre_subido_por",
-      label: "Subido por",
-    },
-    {
-      key: "ultima_edicion_formateada",
-      label: "Última edición",
-    },
-    {
-      key: "nombre_editado_por",
-      label: "Editado por",
-    },
+    { key: "nombre_original", label: "Documento" },
+    { key: "descripcion", label: "Descripción" },
+    { key: "tamano_formateado", label: "Tamaño" },
+    { key: "fecha_subida_formateada", label: "Fecha de subida" },
+    { key: "nombre_subido_por", label: "Subido por" },
+    { key: "ultima_edicion_formateada", label: "Última edición" },
+    { key: "nombre_editado_por", label: "Editado por" },
   ];
 
-  // ACCIONES
+  // ACCIONES DE DOCUMENTOS
   const actions = [
     {
       label: "Ver",
@@ -746,30 +992,36 @@ export default function Documentacion() {
     },
   ];
 
-  // FORMATEAR DATOS PARA LA TABLA
-  const documentosFormateados = documentos.map((documento) => ({
+  // ORDENAR DOCUMENTOS
+  const documentosOrdenados = ordenarDatos(
+    documentosFiltrados,
+    sortDocumentos,
+    obtenerValorDocumento,
+  );
+
+  // FORMATEAR DOCUMENTOS
+  const documentosFormateados = documentosOrdenados.map((documento) => ({
     ...documento,
-
+    descripcion_original: documento.descripcion || "",
     descripcion: documento.descripcion || "—",
-
     tamano_formateado: formatearTamano(documento.tamano),
-
     fecha_subida_formateada: formatearFecha(documento.fecha_subida),
-
     ultima_edicion_formateada: formatearFecha(documento.ultima_edicion),
-
     nombre_subido_por: documento.nombre_subido_por || "—",
-
     nombre_editado_por: documento.nombre_editado_por || "—",
   }));
 
-  const totalPaginas = Math.ceil(documentosFormateados.length / POR_PAGINA);
+  // PAGINACIÓN DE DOCUMENTOS
+  const totalPaginas = Math.ceil(
+    documentosFormateados.length / porPagina,
+  );
 
-  const paginaActual = totalPaginas === 0 ? 1 : Math.min(pagina, totalPaginas);
+  const paginaActual =
+    totalPaginas === 0 ? 1 : Math.min(pagina, totalPaginas);
 
   const paginado = documentosFormateados.slice(
-    (paginaActual - 1) * POR_PAGINA,
-    paginaActual * POR_PAGINA,
+    (paginaActual - 1) * porPagina,
+    paginaActual * porPagina,
   );
 
   return (
@@ -819,7 +1071,6 @@ export default function Documentacion() {
                       setPaginaEntidades(1);
                     }}
                   />
-
                   <span>Mostrar inactivos</span>
                 </label>
               )}
@@ -850,22 +1101,130 @@ export default function Documentacion() {
           )}
         </div>
 
+        {/* ENTIDAD SELECCIONADA */}
         {entidadSeleccionada && (
           <div className="documentacion-entidad">
-            <strong>{obtenerNombreEntidad(entidadSeleccionada, tipo)}</strong>
+            <strong>
+              {obtenerNombreEntidad(entidadSeleccionada, tipo)}
+            </strong>
 
             <span>
               {cargandoDocumentos
                 ? "Cargando documentos..."
                 : errorDocumentos
                   ? "Documentos no disponibles"
-                  : `${documentos.length} ${
-                      documentos.length === 1 ? "documento" : "documentos"
-                    }`}
+                  : filtrosDocumentosActivos
+                    ? `${documentosFiltrados.length} de ${documentos.length} documentos`
+                    : `${documentos.length} ${
+                        documentos.length === 1 ? "documento" : "documentos"
+                      }`}
             </span>
           </div>
         )}
       </div>
+
+      {/* FILTROS DE DOCUMENTOS */}
+      {entidadId && !cargandoDocumentos && !errorDocumentos && (
+        <div className="documentacion-filtros-documentos">
+          <div className="documentacion-filtro-campo">
+            <label htmlFor="filtro-busqueda-documento">
+              Buscar documento
+            </label>
+
+            <input
+              id="filtro-busqueda-documento"
+              type="text"
+              placeholder="Nombre o descripción..."
+              value={filtrosDocumentos.busqueda}
+              disabled={procesando}
+              onChange={(e) =>
+                cambiarFiltroDocumento("busqueda", e.target.value)
+              }
+            />
+          </div>
+
+          <div className="documentacion-filtro-campo">
+            <label htmlFor="filtro-formato">Formato</label>
+
+            <select
+              id="filtro-formato"
+              value={filtrosDocumentos.formato}
+              disabled={procesando}
+              onChange={(e) =>
+                cambiarFiltroDocumento("formato", e.target.value)
+              }
+            >
+              <option value="">Todos</option>
+
+              {EXTENSIONES.map((extension) => (
+                <option key={extension} value={extension}>
+                  {extension.substring(1).toUpperCase()}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="documentacion-filtro-campo">
+            <label htmlFor="filtro-administrador">Subido por</label>
+
+            <select
+              id="filtro-administrador"
+              value={filtrosDocumentos.administrador}
+              disabled={procesando}
+              onChange={(e) =>
+                cambiarFiltroDocumento("administrador", e.target.value)
+              }
+            >
+              <option value="">Todos</option>
+
+              {administradoresDocumentos.map((admin) => (
+                <option key={admin.id} value={admin.id}>
+                  {admin.nombre}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="documentacion-filtro-campo">
+            <label htmlFor="filtro-desde">Desde</label>
+
+            <input
+              id="filtro-desde"
+              type="date"
+              value={filtrosDocumentos.desde}
+              max={filtrosDocumentos.hasta || undefined}
+              disabled={procesando}
+              onChange={(e) =>
+                cambiarFiltroDocumento("desde", e.target.value)
+              }
+            />
+          </div>
+
+          <div className="documentacion-filtro-campo">
+            <label htmlFor="filtro-hasta">Hasta</label>
+
+            <input
+              id="filtro-hasta"
+              type="date"
+              value={filtrosDocumentos.hasta}
+              min={filtrosDocumentos.desde || undefined}
+              disabled={procesando}
+              onChange={(e) =>
+                cambiarFiltroDocumento("hasta", e.target.value)
+              }
+            />
+          </div>
+
+          <button
+            type="button"
+            className="documentacion-limpiar"
+            disabled={!filtrosDocumentosActivos || procesando}
+            onClick={limpiarFiltrosDocumentos}
+          >
+            Limpiar filtros
+          </button>
+        </div>
+      )}
 
       {/* CONTENIDO */}
       {errorEntidades ? (
@@ -883,6 +1242,8 @@ export default function Documentacion() {
               columns={columnasEntidades}
               data={entidadesPaginadas}
               actions={accionesEntidades}
+              sortConfig={sortEntidades}
+              onSort={handleSortEntidades}
             />
           </div>
 
@@ -893,13 +1254,18 @@ export default function Documentacion() {
           />
         </>
       ) : cargandoDocumentos ? (
-        <div className="documentacion-empty">Cargando documentos...</div>
+        <div className="documentacion-empty">
+          Cargando documentos...
+        </div>
       ) : errorDocumentos ? (
         <div className="documentacion-empty documentacion-error">
           {errorDocumentos}
 
           <div className="documentacion-actions">
-            <button type="button" onClick={actualizarDocumentos}>
+            <button
+              type="button"
+              onClick={actualizarDocumentos}
+            >
               Reintentar
             </button>
           </div>
@@ -907,24 +1273,16 @@ export default function Documentacion() {
       ) : (
         <>
           <div
-            className={`documentacion-tabla ${procesando ? "procesando" : ""}`}
+            className={`documentacion-tabla ${
+              procesando ? "procesando" : ""
+            }`}
           >
             <Table
               columns={columns}
-              data={paginado.map((documento) => ({
-                ...documento,
-                descripcion_original: documentos.find(
-                  (item) => item.id === documento.id,
-                )?.descripcion,
-              }))}
-              actions={actions.map((action) => ({
-                ...action,
-                onClick: (documento) =>
-                  action.onClick({
-                    ...documento,
-                    descripcion: documento.descripcion_original,
-                  }),
-              }))}
+              data={paginado}
+              actions={actions}
+              sortConfig={sortDocumentos}
+              onSort={handleSortDocumentos}
             />
           </div>
 
@@ -942,18 +1300,22 @@ export default function Documentacion() {
         title="Subir documento"
         onClose={cerrarSubida}
       >
-        <form className="documentacion-form" onSubmit={handleSubirDocumento}>
+        <form
+          className="documentacion-form"
+          onSubmit={handleSubirDocumento}
+        >
           <div className="documentacion-form-field">
             <label>Asociado a</label>
 
             <div className="documentacion-archivo-actual">
-              {entidadSeleccionada &&
-                obtenerNombreEntidad(entidadSeleccionada, tipo)}
+              {obtenerNombreEntidad(entidadSeleccionada, tipo)}
             </div>
           </div>
 
           <div className="documentacion-form-field">
-            <label htmlFor="documentacion-archivo">Archivo</label>
+            <label htmlFor="documentacion-archivo">
+              Archivo
+            </label>
 
             <input
               id="documentacion-archivo"
@@ -964,11 +1326,15 @@ export default function Documentacion() {
               required
             />
 
-            <small>PDF, DOC, DOCX, JPG, JPEG, PNG y WebP. Máximo 25 MB.</small>
+            <small>
+              PDF, DOC, DOCX, JPG, JPEG, PNG y WebP. Máximo 25 MB.
+            </small>
           </div>
 
           <div className="documentacion-form-field">
-            <label htmlFor="documentacion-descripcion">Descripción</label>
+            <label htmlFor="documentacion-descripcion">
+              Descripción
+            </label>
 
             <textarea
               id="documentacion-descripcion"
@@ -981,7 +1347,9 @@ export default function Documentacion() {
           </div>
 
           {errorFormulario && (
-            <p className="documentacion-error">{errorFormulario}</p>
+            <p className="documentacion-error">
+              {errorFormulario}
+            </p>
           )}
 
           <div className="documentacion-form-actions">
@@ -989,7 +1357,11 @@ export default function Documentacion() {
               {procesando ? "Subiendo..." : "Subir"}
             </button>
 
-            <button type="button" disabled={procesando} onClick={cerrarSubida}>
+            <button
+              type="button"
+              disabled={procesando}
+              onClick={cerrarSubida}
+            >
               Cancelar
             </button>
           </div>
@@ -1002,7 +1374,10 @@ export default function Documentacion() {
         title="Editar documento"
         onClose={cerrarEdicion}
       >
-        <form className="documentacion-form" onSubmit={handleEditarDocumento}>
+        <form
+          className="documentacion-form"
+          onSubmit={handleEditarDocumento}
+        >
           <div className="documentacion-form-field">
             <label>Archivo actual</label>
 
@@ -1031,8 +1406,8 @@ export default function Documentacion() {
 
             {archivo && (
               <p className="documentacion-aviso">
-                El archivo anterior será sustituido por el nuevo. Se conservará
-                la fecha de subida original.
+                El archivo anterior será sustituido por el nuevo. Se
+                conservará la fecha de subida original.
               </p>
             )}
           </div>
@@ -1052,7 +1427,9 @@ export default function Documentacion() {
           </div>
 
           {errorFormulario && (
-            <p className="documentacion-error">{errorFormulario}</p>
+            <p className="documentacion-error">
+              {errorFormulario}
+            </p>
           )}
 
           <div className="documentacion-form-actions">
@@ -1060,7 +1437,11 @@ export default function Documentacion() {
               {procesando ? "Guardando..." : "Guardar"}
             </button>
 
-            <button type="button" disabled={procesando} onClick={cerrarEdicion}>
+            <button
+              type="button"
+              disabled={procesando}
+              onClick={cerrarEdicion}
+            >
               Cancelar
             </button>
           </div>
@@ -1076,21 +1457,32 @@ export default function Documentacion() {
         <div className="documentacion-preview">
           {visualizacionUrl &&
             (visualizacionTipo === "application/pdf" ? (
-              <iframe src={visualizacionUrl} title={visualizacionNombre} />
+              <iframe
+                src={visualizacionUrl}
+                title={visualizacionNombre}
+              />
             ) : (
-              <img src={visualizacionUrl} alt={visualizacionNombre} />
+              <img
+                src={visualizacionUrl}
+                alt={visualizacionNombre}
+              />
             ))}
 
           <div className="documentacion-form-actions">
             <button
               type="button"
-              onClick={() => saveAs(visualizacionBlob, visualizacionNombre)}
+              onClick={() =>
+                saveAs(visualizacionBlob, visualizacionNombre)
+              }
               disabled={!visualizacionBlob}
             >
               Descargar
             </button>
 
-            <button type="button" onClick={cerrarVisualizacion}>
+            <button
+              type="button"
+              onClick={cerrarVisualizacion}
+            >
               Cerrar
             </button>
           </div>
@@ -1120,7 +1512,11 @@ export default function Documentacion() {
             {procesando ? "Eliminando..." : "Sí, eliminar"}
           </button>
 
-          <button type="button" disabled={procesando} onClick={cerrarBorrado}>
+          <button
+            type="button"
+            disabled={procesando}
+            onClick={cerrarBorrado}
+          >
             Cancelar
           </button>
         </div>
@@ -1135,7 +1531,10 @@ export default function Documentacion() {
         <p>{infoMessage}</p>
 
         <div className="documentacion-form-actions">
-          <button type="button" onClick={() => setInfoModal(false)}>
+          <button
+            type="button"
+            onClick={() => setInfoModal(false)}
+          >
             Aceptar
           </button>
         </div>
