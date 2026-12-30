@@ -24,15 +24,25 @@ const TIPOS = {
   },
 };
 
-const EXTENSIONES = [
-  ".pdf",
-  ".doc",
-  ".docx",
-  ".jpg",
-  ".jpeg",
-  ".png",
-  ".webp",
-];
+// TIPOS DE DOCUMENTOS
+const TIPOS_DOCUMENTOS = {
+  pdf: {
+    label: "PDF",
+    extensiones: [".pdf"],
+  },
+  editables: {
+    label: "Documentos de texto",
+    extensiones: [".doc", ".docx", ".odt"],
+  },
+  imagenes: {
+    label: "Imágenes",
+    extensiones: [".jpg", ".jpeg", ".png", ".webp"],
+  },
+};
+
+const EXTENSIONES = Object.values(TIPOS_DOCUMENTOS).flatMap(
+  (tipo) => tipo.extensiones,
+);
 
 const FORMATOS_VISUALIZABLES = [
   "application/pdf",
@@ -41,7 +51,7 @@ const FORMATOS_VISUALIZABLES = [
   "image/webp",
 ];
 
-const TAMANO_MAXIMO = 25 * 1024 * 1024;
+const TAMANO_MAXIMO = 30 * 1024 * 1024;
 
 const ORDEN_ENTIDADES_INICIAL = {
   key: null,
@@ -65,10 +75,7 @@ const FILTROS_DOCUMENTOS_INICIALES = {
 function calcularFilasPorPagina() {
   if (typeof window === "undefined") return 15;
 
-  return Math.max(
-    5,
-    Math.min(15, Math.floor((window.innerHeight - 430) / 42)),
-  );
+  return Math.max(5, Math.min(15, Math.floor((window.innerHeight - 430) / 42)));
 }
 
 // FORMATEAR FECHA
@@ -147,9 +154,7 @@ function obtenerNombreEntidad(entidad, tipo) {
       .join(" - ");
   }
 
-  return [entidad.codigo, entidad.nombre]
-    .filter(Boolean)
-    .join(" - ");
+  return [entidad.codigo, entidad.nombre].filter(Boolean).join(" - ");
 }
 
 // NORMALIZAR TEXTO
@@ -248,9 +253,7 @@ export default function Documentacion() {
   const [paginaEntidades, setPaginaEntidades] = useState(1);
 
   // ORDENACIÓN DE ENTIDADES
-  const [sortEntidades, setSortEntidades] = useState(
-    ORDEN_ENTIDADES_INICIAL,
-  );
+  const [sortEntidades, setSortEntidades] = useState(ORDEN_ENTIDADES_INICIAL);
 
   // DOCUMENTOS
   const [documentos, setDocumentos] = useState([]);
@@ -462,8 +465,7 @@ export default function Documentacion() {
   const handleSortEntidades = (key) => {
     setSortEntidades((prev) => ({
       key,
-      direction:
-        prev.key === key && prev.direction === "asc" ? "desc" : "asc",
+      direction: prev.key === key && prev.direction === "asc" ? "desc" : "asc",
     }));
 
     setPaginaEntidades(1);
@@ -473,8 +475,7 @@ export default function Documentacion() {
   const handleSortDocumentos = (key) => {
     setSortDocumentos((prev) => ({
       key,
-      direction:
-        prev.key === key && prev.direction === "asc" ? "desc" : "asc",
+      direction: prev.key === key && prev.direction === "asc" ? "desc" : "asc",
     }));
 
     setPagina(1);
@@ -502,14 +503,14 @@ export default function Documentacion() {
       return "Selecciona un archivo.";
     }
 
-    const nombre = nuevoArchivo.name.toLowerCase();
+    const extension = obtenerExtension(nuevoArchivo.name);
 
-    if (!EXTENSIONES.some((extension) => nombre.endsWith(extension))) {
+    if (!EXTENSIONES.includes(extension)) {
       return "Formato de archivo no permitido.";
     }
 
     if (nuevoArchivo.size > TAMANO_MAXIMO) {
-      return "El archivo supera el tamaño máximo de 25 MB.";
+      return "El archivo supera el tamaño máximo de 30 MB.";
     }
 
     if (nuevoArchivo.size === 0) {
@@ -617,7 +618,9 @@ export default function Documentacion() {
     if (procesando) return;
 
     setDocumentoSeleccionado(documento);
-    setDescripcion(documento.descripcion_original ?? documento.descripcion ?? "");
+    setDescripcion(
+      documento.descripcion_original ?? documento.descripcion ?? "",
+    );
     setArchivo(null);
     setErrorFormulario("");
     setEdicionModal(true);
@@ -825,9 +828,7 @@ export default function Documentacion() {
       tipo === "servicios" ? entidad.nombre_centro : "",
     ].join(" ");
 
-    return normalizarTexto(textoBusqueda).includes(
-      normalizarTexto(busqueda),
-    );
+    return normalizarTexto(textoBusqueda).includes(normalizarTexto(busqueda));
   });
 
   // COLUMNAS DE ENTIDADES
@@ -906,13 +907,11 @@ export default function Documentacion() {
 
   // FILTRAR DOCUMENTOS
   const documentosFiltrados = documentos.filter((documento) => {
-    const textoBusqueda = [
-      documento.nombre_original,
-      documento.descripcion,
-    ]
+    const textoBusqueda = [documento.nombre_original, documento.descripcion]
       .filter(Boolean)
       .join(" ");
 
+    // BUSCADOR
     if (
       filtrosDocumentos.busqueda &&
       !normalizarTexto(textoBusqueda).includes(
@@ -922,13 +921,17 @@ export default function Documentacion() {
       return false;
     }
 
-    if (
-      filtrosDocumentos.formato &&
-      obtenerExtension(documento.nombre_original) !== filtrosDocumentos.formato
-    ) {
-      return false;
+    // TIPO DE DOCUMENTO
+    if (filtrosDocumentos.formato) {
+      const categoria = TIPOS_DOCUMENTOS[filtrosDocumentos.formato];
+      const extension = obtenerExtension(documento.nombre_original);
+
+      if (!categoria || !categoria.extensiones.includes(extension)) {
+        return false;
+      }
     }
 
+    // ADMINISTRADOR
     if (
       filtrosDocumentos.administrador &&
       String(documento.subido_por) !== filtrosDocumentos.administrador
@@ -936,6 +939,7 @@ export default function Documentacion() {
       return false;
     }
 
+    // RANGO DE FECHAS
     const fechaSubida = obtenerFechaLocal(documento.fecha_subida);
 
     if (
@@ -1012,12 +1016,9 @@ export default function Documentacion() {
   }));
 
   // PAGINACIÓN DE DOCUMENTOS
-  const totalPaginas = Math.ceil(
-    documentosFormateados.length / porPagina,
-  );
+  const totalPaginas = Math.ceil(documentosFormateados.length / porPagina);
 
-  const paginaActual =
-    totalPaginas === 0 ? 1 : Math.min(pagina, totalPaginas);
+  const paginaActual = totalPaginas === 0 ? 1 : Math.min(pagina, totalPaginas);
 
   const paginado = documentosFormateados.slice(
     (paginaActual - 1) * porPagina,
@@ -1104,9 +1105,7 @@ export default function Documentacion() {
         {/* ENTIDAD SELECCIONADA */}
         {entidadSeleccionada && (
           <div className="documentacion-entidad">
-            <strong>
-              {obtenerNombreEntidad(entidadSeleccionada, tipo)}
-            </strong>
+            <strong>{obtenerNombreEntidad(entidadSeleccionada, tipo)}</strong>
 
             <span>
               {cargandoDocumentos
@@ -1127,9 +1126,7 @@ export default function Documentacion() {
       {entidadId && !cargandoDocumentos && !errorDocumentos && (
         <div className="documentacion-filtros-documentos">
           <div className="documentacion-filtro-campo">
-            <label htmlFor="filtro-busqueda-documento">
-              Buscar documento
-            </label>
+            <label htmlFor="filtro-busqueda-documento">Buscar documento</label>
 
             <input
               id="filtro-busqueda-documento"
@@ -1143,8 +1140,9 @@ export default function Documentacion() {
             />
           </div>
 
+          {/* TIPO DE DOCUMENTO */}
           <div className="documentacion-filtro-campo">
-            <label htmlFor="filtro-formato">Formato</label>
+            <label htmlFor="filtro-formato">Tipo de documento</label>
 
             <select
               id="filtro-formato"
@@ -1154,16 +1152,17 @@ export default function Documentacion() {
                 cambiarFiltroDocumento("formato", e.target.value)
               }
             >
-              <option value="">Todos</option>
+              <option value="">Todos los tipos</option>
 
-              {EXTENSIONES.map((extension) => (
-                <option key={extension} value={extension}>
-                  {extension.substring(1).toUpperCase()}
+              {Object.entries(TIPOS_DOCUMENTOS).map(([key, config]) => (
+                <option key={key} value={key}>
+                  {config.label}
                 </option>
               ))}
             </select>
           </div>
 
+          {/* ADMINISTRADOR */}
           <div className="documentacion-filtro-campo">
             <label htmlFor="filtro-administrador">Subido por</label>
 
@@ -1185,6 +1184,7 @@ export default function Documentacion() {
             </select>
           </div>
 
+          {/* FECHA DESDE */}
           <div className="documentacion-filtro-campo">
             <label htmlFor="filtro-desde">Desde</label>
 
@@ -1194,12 +1194,11 @@ export default function Documentacion() {
               value={filtrosDocumentos.desde}
               max={filtrosDocumentos.hasta || undefined}
               disabled={procesando}
-              onChange={(e) =>
-                cambiarFiltroDocumento("desde", e.target.value)
-              }
+              onChange={(e) => cambiarFiltroDocumento("desde", e.target.value)}
             />
           </div>
 
+          {/* FECHA HASTA */}
           <div className="documentacion-filtro-campo">
             <label htmlFor="filtro-hasta">Hasta</label>
 
@@ -1209,9 +1208,7 @@ export default function Documentacion() {
               value={filtrosDocumentos.hasta}
               min={filtrosDocumentos.desde || undefined}
               disabled={procesando}
-              onChange={(e) =>
-                cambiarFiltroDocumento("hasta", e.target.value)
-              }
+              onChange={(e) => cambiarFiltroDocumento("hasta", e.target.value)}
             />
           </div>
 
@@ -1254,18 +1251,13 @@ export default function Documentacion() {
           />
         </>
       ) : cargandoDocumentos ? (
-        <div className="documentacion-empty">
-          Cargando documentos...
-        </div>
+        <div className="documentacion-empty">Cargando documentos...</div>
       ) : errorDocumentos ? (
         <div className="documentacion-empty documentacion-error">
           {errorDocumentos}
 
           <div className="documentacion-actions">
-            <button
-              type="button"
-              onClick={actualizarDocumentos}
-            >
+            <button type="button" onClick={actualizarDocumentos}>
               Reintentar
             </button>
           </div>
@@ -1273,9 +1265,7 @@ export default function Documentacion() {
       ) : (
         <>
           <div
-            className={`documentacion-tabla ${
-              procesando ? "procesando" : ""
-            }`}
+            className={`documentacion-tabla ${procesando ? "procesando" : ""}`}
           >
             <Table
               columns={columns}
@@ -1300,10 +1290,7 @@ export default function Documentacion() {
         title="Subir documento"
         onClose={cerrarSubida}
       >
-        <form
-          className="documentacion-form"
-          onSubmit={handleSubirDocumento}
-        >
+        <form className="documentacion-form" onSubmit={handleSubirDocumento}>
           <div className="documentacion-form-field">
             <label>Asociado a</label>
 
@@ -1313,9 +1300,7 @@ export default function Documentacion() {
           </div>
 
           <div className="documentacion-form-field">
-            <label htmlFor="documentacion-archivo">
-              Archivo
-            </label>
+            <label htmlFor="documentacion-archivo">Archivo</label>
 
             <input
               id="documentacion-archivo"
@@ -1327,14 +1312,12 @@ export default function Documentacion() {
             />
 
             <small>
-              PDF, DOC, DOCX, JPG, JPEG, PNG y WebP. Máximo 25 MB.
+              PDF, DOC, DOCX, ODT, JPG, JPEG, PNG y WebP. Máximo 30 MB.
             </small>
           </div>
 
           <div className="documentacion-form-field">
-            <label htmlFor="documentacion-descripcion">
-              Descripción
-            </label>
+            <label htmlFor="documentacion-descripcion">Descripción</label>
 
             <textarea
               id="documentacion-descripcion"
@@ -1347,9 +1330,7 @@ export default function Documentacion() {
           </div>
 
           {errorFormulario && (
-            <p className="documentacion-error">
-              {errorFormulario}
-            </p>
+            <p className="documentacion-error">{errorFormulario}</p>
           )}
 
           <div className="documentacion-form-actions">
@@ -1357,11 +1338,7 @@ export default function Documentacion() {
               {procesando ? "Subiendo..." : "Subir"}
             </button>
 
-            <button
-              type="button"
-              disabled={procesando}
-              onClick={cerrarSubida}
-            >
+            <button type="button" disabled={procesando} onClick={cerrarSubida}>
               Cancelar
             </button>
           </div>
@@ -1374,10 +1351,7 @@ export default function Documentacion() {
         title="Editar documento"
         onClose={cerrarEdicion}
       >
-        <form
-          className="documentacion-form"
-          onSubmit={handleEditarDocumento}
-        >
+        <form className="documentacion-form" onSubmit={handleEditarDocumento}>
           <div className="documentacion-form-field">
             <label>Archivo actual</label>
 
@@ -1404,10 +1378,14 @@ export default function Documentacion() {
               actual.
             </small>
 
+            <small>
+              PDF, DOC, DOCX, ODT, JPG, JPEG, PNG y WebP. Máximo 30 MB.
+            </small>
+
             {archivo && (
               <p className="documentacion-aviso">
-                El archivo anterior será sustituido por el nuevo. Se
-                conservará la fecha de subida original.
+                El archivo anterior será sustituido por el nuevo. Se conservará
+                la fecha de subida original.
               </p>
             )}
           </div>
@@ -1427,9 +1405,7 @@ export default function Documentacion() {
           </div>
 
           {errorFormulario && (
-            <p className="documentacion-error">
-              {errorFormulario}
-            </p>
+            <p className="documentacion-error">{errorFormulario}</p>
           )}
 
           <div className="documentacion-form-actions">
@@ -1437,11 +1413,7 @@ export default function Documentacion() {
               {procesando ? "Guardando..." : "Guardar"}
             </button>
 
-            <button
-              type="button"
-              disabled={procesando}
-              onClick={cerrarEdicion}
-            >
+            <button type="button" disabled={procesando} onClick={cerrarEdicion}>
               Cancelar
             </button>
           </div>
@@ -1457,32 +1429,21 @@ export default function Documentacion() {
         <div className="documentacion-preview">
           {visualizacionUrl &&
             (visualizacionTipo === "application/pdf" ? (
-              <iframe
-                src={visualizacionUrl}
-                title={visualizacionNombre}
-              />
+              <iframe src={visualizacionUrl} title={visualizacionNombre} />
             ) : (
-              <img
-                src={visualizacionUrl}
-                alt={visualizacionNombre}
-              />
+              <img src={visualizacionUrl} alt={visualizacionNombre} />
             ))}
 
           <div className="documentacion-form-actions">
             <button
               type="button"
-              onClick={() =>
-                saveAs(visualizacionBlob, visualizacionNombre)
-              }
+              onClick={() => saveAs(visualizacionBlob, visualizacionNombre)}
               disabled={!visualizacionBlob}
             >
               Descargar
             </button>
 
-            <button
-              type="button"
-              onClick={cerrarVisualizacion}
-            >
+            <button type="button" onClick={cerrarVisualizacion}>
               Cerrar
             </button>
           </div>
@@ -1512,11 +1473,7 @@ export default function Documentacion() {
             {procesando ? "Eliminando..." : "Sí, eliminar"}
           </button>
 
-          <button
-            type="button"
-            disabled={procesando}
-            onClick={cerrarBorrado}
-          >
+          <button type="button" disabled={procesando} onClick={cerrarBorrado}>
             Cancelar
           </button>
         </div>
@@ -1531,10 +1488,7 @@ export default function Documentacion() {
         <p>{infoMessage}</p>
 
         <div className="documentacion-form-actions">
-          <button
-            type="button"
-            onClick={() => setInfoModal(false)}
-          >
+          <button type="button" onClick={() => setInfoModal(false)}>
             Aceptar
           </button>
         </div>

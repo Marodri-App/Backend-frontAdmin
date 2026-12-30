@@ -16,13 +16,11 @@ const entidades = {
     campo: "empleado_id",
     condicion: "AND tipo = 'empleado'",
   },
-
   centros: {
     tabla: "centros",
     campo: "centro_id",
     condicion: "",
   },
-
   servicios: {
     tabla: "servicios",
     campo: "servicio_id",
@@ -34,6 +32,7 @@ const formatosPermitidos = {
   ".pdf": ["pdf"],
   ".doc": ["doc", "cfb"],
   ".docx": ["docx"],
+  ".odt": ["odt"],
   ".jpg": ["jpg"],
   ".jpeg": ["jpg"],
   ".png": ["png"],
@@ -64,9 +63,7 @@ function obtenerEntidad(tipo) {
 
 // ELIMINAR ARCHIVO DEL DISCO
 async function eliminarArchivo(ruta) {
-  if (!ruta) {
-    return;
-  }
+  if (!ruta) return;
 
   try {
     await fs.unlink(ruta);
@@ -84,7 +81,6 @@ async function validarArchivo(archivo) {
   }
 
   const extension = path.extname(archivo.originalname).toLowerCase();
-
   const formatos = formatosPermitidos[extension];
 
   if (!formatos) {
@@ -143,7 +139,7 @@ function obtenerRutaDocumento(documento) {
   const asociacion = obtenerAsociacion(documento);
 
   if (
-    !/^[a-f0-9-]{36}\.(pdf|doc|docx|jpg|jpeg|png|webp)$/i.test(
+    !/^[a-f0-9-]{36}\.(pdf|doc|docx|odt|jpg|jpeg|png|webp)$/i.test(
       documento.nombre_archivo,
     )
   ) {
@@ -197,7 +193,6 @@ async function existeEntidad(tipo, id) {
 exports.getDocumentos = async (req, res) => {
   try {
     const { tipo, id } = req.params;
-
     const entidad = obtenerEntidad(tipo);
 
     if (!entidad || !validarId(id)) {
@@ -227,23 +222,14 @@ exports.getDocumentos = async (req, res) => {
         d.fecha_subida,
         d.editado_por,
         d.ultima_edicion,
-
-        CONCAT(u.nombre, ' ', u.apellidos)
-          AS nombre_subido_por,
-
-        CONCAT(e.nombre, ' ', e.apellidos)
-          AS nombre_editado_por
-
+        CONCAT(u.nombre, ' ', u.apellidos) AS nombre_subido_por,
+        CONCAT(e.nombre, ' ', e.apellidos) AS nombre_editado_por
       FROM documentos d
-
       LEFT JOIN usuarios u
         ON d.subido_por = u.id
-
       LEFT JOIN usuarios e
         ON d.editado_por = e.id
-
       WHERE d.${entidad.campo} = ?
-
       ORDER BY d.fecha_subida DESC, d.id DESC
       `,
       [id],
@@ -302,7 +288,6 @@ exports.createDocumento = async (req, res) => {
     }
 
     rutaNueva = await guardarArchivo(req.file, tipo, id);
-
     escrituraIniciada = true;
 
     const [result] = await db.query(
@@ -338,8 +323,7 @@ exports.createDocumento = async (req, res) => {
   } catch (error) {
     console.error(error);
 
-    // Si la escritura llegó a MySQL, comprobar si
-    // el registro existe antes de eliminar el archivo.
+    // COMPROBAR SI EL REGISTRO EXISTE ANTES DE BORRAR EL ARCHIVO
     if (escrituraIniciada && !guardado) {
       try {
         const [rows] = await db.query(
@@ -355,8 +339,7 @@ exports.createDocumento = async (req, res) => {
       } catch (errorConsulta) {
         console.error(errorConsulta);
 
-        // Conservar el archivo si no podemos verificar
-        // el resultado de la escritura.
+        // Conservar el archivo si no podemos verificar la escritura.
         guardado = true;
       }
     }
@@ -530,8 +513,7 @@ exports.updateDocumento = async (req, res) => {
 
     await eliminarArchivo(req.file?.path);
 
-    // Si el resultado del commit es incierto,
-    // conservar ambos archivos para evitar pérdidas.
+    // Conservar ambos archivos si el resultado del commit es incierto.
     if (!confirmado && !commitIniciado && rutaNueva) {
       await eliminarArchivo(rutaNueva);
     }
@@ -565,7 +547,6 @@ exports.downloadDocumento = async (req, res) => {
     }
 
     const documento = rows[0];
-
     const ruta = obtenerRutaDocumento(documento);
 
     await fs.access(ruta);
@@ -638,9 +619,7 @@ exports.viewDocumento = async (req, res) => {
     await fs.access(ruta);
 
     res.set("Cache-Control", "private, no-store");
-
     res.set("Content-Type", documento.tipo_mime);
-
     res.set("Content-Disposition", "inline");
 
     res.sendFile(ruta, (error) => {
@@ -706,7 +685,6 @@ exports.deleteDocumento = async (req, res) => {
     }
 
     const documento = rows[0];
-
     const ruta = obtenerRutaDocumento(documento);
 
     await connection.query(

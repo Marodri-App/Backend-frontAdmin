@@ -4,26 +4,20 @@ const fs = require("fs");
 const crypto = require("crypto");
 
 const uploadsPath = path.join(__dirname, "..", "..", "uploads");
-
 const temporalPath = path.join(uploadsPath, "temp");
 
 fs.mkdirSync(temporalPath, { recursive: true });
 
 const formatosPermitidos = {
   ".pdf": ["application/pdf"],
-
   ".doc": ["application/msword"],
-
   ".docx": [
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   ],
-
+  ".odt": ["application/vnd.oasis.opendocument.text"],
   ".jpg": ["image/jpeg"],
-
   ".jpeg": ["image/jpeg"],
-
   ".png": ["image/png"],
-
   ".webp": ["image/webp"],
 };
 
@@ -34,7 +28,6 @@ const storage = multer.diskStorage({
 
   filename: (req, file, cb) => {
     const extension = path.extname(file.originalname).toLowerCase();
-
     const nombre = `${crypto.randomUUID()}${extension}`;
 
     cb(null, nombre);
@@ -43,7 +36,6 @@ const storage = multer.diskStorage({
 
 const fileFilter = (req, file, cb) => {
   const extension = path.extname(file.originalname).toLowerCase();
-
   const tiposPermitidos = formatosPermitidos[extension];
 
   if (!tiposPermitidos) {
@@ -63,9 +55,7 @@ const fileFilter = (req, file, cb) => {
 
 const upload = multer({
   storage,
-
   fileFilter,
-
   limits: {
     fileSize: 25 * 1024 * 1024,
     files: 1,
